@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>交易月曆｜當沖團隊</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1519;--panel:#13232a;--panel2:#182c34;--line:#26414b;--ink:#eef3f1;--mute:#9fb3b4;--up:#ff5a5f;--down:#2fb889;--work:#5aa9ff;--warn:#ffc83d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:16px;max-width:1180px;margin:auto}
+button,a{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--work)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:14px}
+header h1{font-size:22px;margin:0}
+header a{margin-left:auto;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+.monthbar{display:flex;align-items:center;gap:8px}
+.monthbar b{font-size:18px;min-width:96px;text-align:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.kpi small{color:var(--mute);display:block;font-size:13px}
+.kpi b{font-size:22px}
+.layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.cal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.dow{text-align:center;color:var(--mute);font-size:13px;padding:2px 0 4px}
+.day{aspect-ratio:1/0.86;border-radius:10px;border:1px solid transparent;background:var(--panel2);padding:6px 8px;display:flex;flex-direction:column;justify-content:space-between;text-align:left;min-height:62px}
+.day.empty{background:transparent;border:0;cursor:default}
+.day.none{opacity:.45;cursor:default}
+.day.none:hover{border-color:transparent}
+.day .d{font-size:13px;color:var(--mute)}
+.day .p{font-size:16px;font-weight:700}
+.day .n{font-size:12px;color:var(--mute)}
+.day.win{background:rgba(255,90,95,.14)}
+.day.loss{background:rgba(47,184,137,.14)}
+.day.sel{border-color:var(--work);box-shadow:0 0 0 1px var(--work) inset}
+.day.today .d::after{content:" 今天";color:var(--work)}
+.legend{display:flex;gap:14px;color:var(--mute);font-size:13px;margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.panel h2{font-size:18px;margin:0 0 4px}
+.panel h3{font-size:16px;margin:18px 0 8px}
+.tabs{display:flex;gap:6px;margin:12px 0 4px}
+.tabs button[aria-selected=true]{border-color:var(--work);background:#1b3039}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-size:13px}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+.tablewrap{overflow-x:auto}
+.tag{font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 5px}
+.meet{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:10px;background:var(--panel2)}
+.meet h4{margin:0 0 8px;font-size:15px}
+.talk{display:grid;grid-template-columns:34px 1fr;gap:8px;margin:8px 0}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#0b1519;font-size:14px}
+.talk b{font-size:14px}.talk small{color:var(--mute)}
+.talk p{margin:2px 0 0;font-size:14px}
+.ms{display:none;font-size:12px}
+@media (max-width:560px){
+  body{padding:10px}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .kpi b{font-size:18px}
+  .grid{gap:4px}
+  .day{aspect-ratio:auto;min-height:56px;padding:4px 5px}
+  .day .p{font-size:12px;letter-spacing:-.02em}
+  .day .n,.day .tag{display:none}
+  .panel{padding:12px}
+  th,td{padding:6px 3px;font-size:13px}
+  .hs{display:none}.ms{display:inline}
+}
+.emptymsg{color:var(--mute);padding:20px 0;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>交易月曆</h1>
+  <div class="monthbar">
+    <button id="prev" aria-label="上個月">‹</button><b id="ym">—</b><button id="next" aria-label="下個月">›</button>
+  </div>
+  <span class="mute" id="src"></span>
+  <a href="office.html">← 回辦公室</a>
+</header>
+
+<section class="kpis" aria-label="本月摘要">
+  <div class="kpi"><small>本月淨損益</small><b class="num" id="kNet">—</b></div>
+  <div class="kpi"><small>交易日</small><b class="num" id="kDays">—</b></div>
+  <div class="kpi"><small>賺錢天數 / 賠錢天數</small><b class="num" id="kWL">—</b></div>
+  <div class="kpi"><small>交易筆數・勝率</small><b class="num" id="kN">—</b></div>
+  <div class="kpi"><small>手續費 + 稅</small><b class="num" id="kCost">—</b></div>
+</section>
+
+<div class="layout">
+  <section class="cal" aria-label="月曆">
+    <div class="grid" id="grid"></div>
+    <div class="legend"><span><i style="background:rgba(255,90,95,.5)"></i>賺錢（紅）</span><span><i style="background:rgba(47,184,137,.5)"></i>賠錢（綠）</span><span>點日期看明細與檢討會議</span></div>
+  </section>
+  <section class="panel" id="detail" aria-live="polite"></section>
+</div>
+
+<script>
+const TEAM = {"曉晨":"#f08a5d","秋實":"#f6c453","定遠":"#8ec5ff","疾風":"#e5484d","守一":"#ff9f1c","明鏡":"#2fb889"};
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => (n > 0 ? "+" : "") + Math.round(n).toLocaleString("zh-TW");
+const cls = n => n > 0 ? "up" : n < 0 ? "down" : "";
+const pad = n => String(n).padStart(2, "0");
+const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; })();
+
+let DAYS = {}, cur = null, sel = null, tab = "trades", loaded = false;
+
+window.OFFICE = window.OFFICE || {};
+function load(){
+  const s = document.createElement("script");
+  s.src = "../data/office/calendar.js?t=" + Date.now();
+  s.onload = () => { s.remove(); apply(true); };
+  s.onerror = () => { s.remove(); apply(false); };
+  document.head.appendChild(s);
+}
+function apply(ok){
+  const c = window.OFFICE.calendar;
+  const src = document.getElementById("src");
+  if (!ok || !c){ src.textContent = loaded ? src.textContent : "還沒有交易紀錄（收盤後會自動產生）"; if (!loaded) render(); return; }
+  const changed = JSON.stringify(c.days) !== JSON.stringify(DAYS);
+  DAYS = c.days || {};
+  src.textContent = "更新於 " + (c.at || "").replace("T", " ").slice(5, 16);
+  if (!loaded){
+    const ds = Object.keys(DAYS).sort();
+    const last = ds[ds.length - 1];
+    cur = (last || todayStr).slice(0, 7);
+    sel = last || null;
+    loaded = true; render();
+  } else if (changed) render();
+}
+
+function monthDays(ym){
+  const [y, m] = ym.split("-").map(Number);
+  const out = [], n = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= n; d++){
+    const wd = new Date(y, m - 1, d).getDay();
+    if (wd >= 1 && wd <= 5) out.push({ds: `${y}-${pad(m)}-${pad(d)}`, d, wd});
+  }
+  return out;
+}
+
+function render(){
+  if (!cur) cur = todayStr.slice(0, 7);
+  const [y, m] = cur.split("-");
+  document.getElementById("ym").textContent = `${y} 年 ${Number(m)} 月`;
+  const md = monthDays(cur);
+  const grid = document.getElementById("grid");
+  let h = ["一","二","三","四","五"].map(w => `<div class="dow">週${w}</div>`).join("");
+  if (md.length) for (let i = 1; i < md[0].wd; i++) h += `<div class="day empty"></div>`;
+  let net = 0, days = 0, w = 0, l = 0, n = 0, wins = 0, cost = 0;
+  for (const x of md){
+    const r = DAYS[x.ds];
+    const t = x.ds === todayStr ? " today" : "";
+    if (!r){ h += `<button class="day none${t}" disabled aria-label="${x.ds} 沒有紀錄"><span class="d">${x.d}</span></button>`; continue; }
+    days++; net += r.net; n += r.n; cost += r.cost; wins += Math.round(r.win_rate * r.n);
+    if (r.net > 0) w++; else if (r.net < 0) l++;
+    const c = r.net > 0 ? "win" : r.net < 0 ? "loss" : "";
+    h += `<button class="day ${c}${t}${x.ds === sel ? " sel" : ""}" data-d="${x.ds}" aria-pressed="${x.ds === sel}" aria-label="${x.ds} 淨損益 ${fmt(r.net)}">
+      <span class="d">${x.d}${r.mode === "backfill" ? ' <span class="tag">補跑</span>' : ""}</span>
+      <span class="p num ${cls(r.net)}">${fmt(r.net)}</span>
+      <span class="n">${r.n} 筆</span></button>`;
+  }
+  grid.innerHTML = h;
+  const kNet = document.getElementById("kNet");
+  kNet.textContent = days ? fmt(net) : "—"; kNet.className = "num " + cls(net);
+  document.getElementById("kDays").textContent = days + " 天";
+  document.getElementById("kWL").innerHTML = `<span class="up">${w}</span> / <span class="down">${l}</span>`;
+  document.getElementById("kN").textContent = n ? `${n} 筆・${Math.round(wins / n * 100)}%` : "0 筆";
+  document.getElementById("kCost").textContent = Math.round(cost).toLocaleString("zh-TW");
+  renderDetail();
+}
+
+function renderDetail(){
+  const el = document.getElementById("detail");
+  const r = sel && DAYS[sel];
+  if (!r){ el.innerHTML = `<p class="emptymsg">${Object.keys(DAYS).length ? "點左邊的日期看當天明細" : "還沒有交易紀錄。<br>每天收盤後（約 13:40）會自動更新。"}</p>`; return; }
+  const wd = "日一二三四五六"[new Date(sel + "T00:00").getDay()];
+  let h = `<h2>${sel}（週${wd}）<span class="num ${cls(r.net)}" style="float:right">${fmt(r.net)}</span></h2>
+    <div class="mute" style="font-size:14px">${r.n} 筆・勝率 ${Math.round(r.win_rate * 100)}%・毛損益 ${fmt(r.gross)}・成本 ${r.cost.toLocaleString("zh-TW")}・進場金額 ${(r.amount / 10000).toFixed(1)} 萬
+    ${r.rejected ? `・${r.rejected} 個訊號沒做` : ""}${r.mode === "backfill" ? "・<span class='tag'>補跑（1 分 K 估算）</span>" : ""}</div>
+    ${r.halted ? `<p style="color:var(--warn)">⚠️ 停機：${esc(r.halted)}</p>` : ""}
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="${tab === "trades"}" data-tab="trades">進出場明細</button>
+      <button role="tab" aria-selected="${tab === "meet"}" data-tab="meet">檢討會議</button>
+    </div>`;
+  if (tab === "trades"){
+    if (!r.trades.length) h += `<p class="emptymsg">今天沒有交易</p>`;
+    else {
+      h += `<div class="tablewrap"><table><thead><tr><th class="l">股票</th><th class="l hs">方向</th><th>進場</th><th>出場</th><th class="l">原因</th><th>淨損益</th></tr></thead><tbody>`;
+      for (const t of r.trades){
+        const sd = t.side === "BUY" ? '<span class="up">做多</span>' : '<span class="down">做空</span>';
+        h += `<tr><td>${esc(t.symbol)}<br><span class="ms">${sd}</span></td><td class="l hs">${t.side === "BUY" ? '<span class="up">做多</span>' : '<span class="down">做空</span>'} ${t.lots}張</td>
+          <td class="num">${t.entry_ts.slice(0,5)}<br><span class="mute">${t.entry}</span></td>
+          <td class="num">${t.exit_ts.slice(0,5)}<br><span class="mute">${t.exit}</span></td>
+          <td class="l">${esc(t.reason)}</td>
+          <td class="num ${cls(t.net)}">${fmt(t.net)}<br><span class="mute" style="font-size:12px">成本 ${t.cost}</span></td></tr>`;
+      }
+      h += `</tbody></table></div>`;
+    }
+  } else {
+    if (!r.meeting.length) h += `<p class="emptymsg">今天沒有交易，不開會</p>`;
+    for (const it of r.meeting){
+      h += `<div class="meet"><h4>${it.kind === "best" ? "🏆 今日最佳" : "🔻 今日最差"}：${esc(it.symbol)}（${it.side === "BUY" ? "做多" : "做空"}）<span class="num ${cls(it.net)}">${fmt(it.net)}</span></h4>`;
+      for (const t of it.talks){
+        h += `<div class="talk"><div class="av" style="background:${TEAM[t.who] || "#9fb3b4"}">${esc(t.who[0])}</div>
+          <div><b>${esc(t.who)}</b> <small>${esc(t.title)}</small><p>${esc(t.text)}</p></div></div>`;
+      }
+      h += `</div>`;
+    }
+  }
+  el.innerHTML = h;
+}
+
+document.getElementById("grid").addEventListener("click", e => {
+  const b = e.target.closest("button[data-d]"); if (!b) return;
+  sel = b.dataset.d; render();
+  if (window.innerWidth < 860) document.getElementById("detail").scrollIntoView({behavior: "smooth"});
+});
+document.getElementById("detail").addEventListener("click", e => {
+  const b = e.target.closest("button[data-tab]"); if (b){ tab = b.dataset.tab; renderDetail(); }
+});
+function shift(k){
+  let [y, m] = cur.split("-").map(Number); m += k;
+  if (m < 1){ m = 12; y--; } if (m > 12){ m = 1; y++; }
+  cur = `${y}-${pad(m)}`; render();
+}
+document.getElementById("prev").onclick = () => shift(-1);
+document.getElementById("next").onclick = () => shift(1);
+
+if (new URLSearchParams(location.search).has("embed")){      // 放在辦公室裡面時：不顯示「回辦公室」
+  document.querySelector("header a").remove();
+  document.querySelector("header h1").remove();
+  document.body.style.paddingTop = "6px";
+}
+load(); setInterval(load, 30000);
+</script>
+</body>
+</html>
