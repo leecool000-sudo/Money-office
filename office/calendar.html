@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>交易月曆｜當沖團隊</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1519;--panel:#13232a;--panel2:#182c34;--line:#26414b;--ink:#eef3f1;--mute:#9fb3b4;--up:#ff5a5f;--down:#2fb889;--work:#5aa9ff;--warn:#ffc83d}
+:root{color-scheme:dark;--bg:#0a1017;--panel:#141d26;--panel2:#1b2832;--line:rgba(213,180,119,.24);--ink:#f4f0e8;--mute:#a9b0b8;--up:#e45b61;--down:#43b88d;--work:#d5b477;--warn:#f2c66d}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:16px;max-width:1180px;margin:auto}
+body{background:radial-gradient(ellipse at 50% 0%,#1b2731 0%,var(--bg) 60%);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:16px;max-width:1180px;margin:auto}
 button,a{font:inherit;color:inherit}
 button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
 button:hover{border-color:var(--work)}
@@ -73,6 +73,15 @@ th:first-child,td:first-child,td.l,th.l{text-align:left}
   .hs{display:none}.ms{display:inline}
 }
 .emptymsg{color:var(--mute);padding:20px 0;text-align:center}
+
+/* OFFICE 2.0 · matching champagne glass interface */
+header h1{color:#f2dfbd;letter-spacing:.04em}
+button,a,select,input,.kpi,.cal,.panel,.head,.wrap,.meet{border-color:rgba(213,180,119,.22)}
+button,a{transition:all .18s ease}button:hover,a:hover{border-color:#d5b477;transform:translateY(-1px)}
+.kpi,.cal,.panel,.head,.wrap{box-shadow:0 12px 34px rgba(0,0,0,.2)}
+.kpi{background:linear-gradient(145deg,rgba(27,40,50,.96),rgba(16,25,34,.96))}
+.panel,.cal,.head,.wrap{background:rgba(17,27,37,.88);backdrop-filter:blur(16px)}
+header a{color:#e4c58e}
 </style>
 </head>
 <body>

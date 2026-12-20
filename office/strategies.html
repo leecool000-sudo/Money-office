@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>策略池｜當沖團隊</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1017;--panel:#141d26;--panel2:#1b2832;--line:rgba(213,180,119,.24);--ink:#f4f0e8;--mute:#a9b0b8;--up:#e45b61;--down:#43b88d;--work:#d5b477;--warn:#f2c66d;
+  --t-research:#9aa4ae;--t-shadow:#7fb2e5;--t-paper:#b896f2;--t-live:#e3c27e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#1b2731 0%,var(--bg) 60%);color:var(--ink);font:15px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding:16px;max-width:1240px;margin:auto}
+button,a{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:38px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--work)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}.mute{color:var(--mute)}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:12px}
+header h1{font-size:22px;margin:0}
+header a{margin-left:auto;text-decoration:none;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--panel)}
+#src{color:var(--mute);font-size:13px}
+
+/* 等級階梯 */
+.ladder{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 14px}
+@media (max-width:760px){.ladder{grid-template-columns:repeat(2,1fr)}}
+.rung{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--panel);text-align:left;display:grid;gap:2px;position:relative}
+.rung b{font-size:16px;display:flex;gap:8px;align-items:center}
+.rung small{color:var(--mute);font-size:12.5px}
+.rung .cnt{position:absolute;right:12px;top:9px;font-size:22px;font-weight:700}
+.rung[aria-pressed=true]{box-shadow:0 0 0 2px var(--c) inset;background:var(--panel2)}
+.gem{width:12px;height:12px;transform:rotate(45deg);border-radius:2px;background:var(--c);box-shadow:0 0 10px var(--c)}
+
+/* 卡牌 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:16px;align-items:start}
+.card{--c:var(--t-research);position:relative;border-radius:16px;padding:2px;background:linear-gradient(150deg,var(--c),rgba(255,255,255,.06) 35%,rgba(255,255,255,.02) 65%,var(--c));box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.card.t-shadow{--c:var(--t-shadow)}.card.t-paper{--c:var(--t-paper)}.card.t-live{--c:var(--t-live)}
+.card.failed .in{filter:saturate(.75)}
+.in{border-radius:14px;background:linear-gradient(180deg,#17222c,#101820);padding:14px 14px 12px;display:grid;gap:10px;min-height:440px}
+.top{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center}
+.code{width:52px;height:52px;border-radius:12px;display:grid;place-items:center;font-size:22px;font-weight:800;color:#0b1015;background:var(--c);box-shadow:0 0 16px color-mix(in srgb,var(--c) 45%,transparent)}
+.top h2{font-size:18px;margin:0;line-height:1.25}
+.top small{color:var(--mute);font-size:12.5px;display:block}
+.tier{font-size:12.5px;border:1px solid var(--c);color:var(--c);border-radius:999px;padding:1px 9px;white-space:nowrap;align-self:start}
+.status{justify-self:start;font-size:12.5px;border-radius:6px;padding:1px 7px;background:rgba(255,255,255,.06)}
+.status.failed{color:#ff9a9e;background:rgba(228,91,97,.14)}
+.status.watch{color:var(--warn);background:rgba(242,198,109,.12)}
+.status.active{color:#7fe0b8;background:rgba(67,184,141,.14)}
+.idea{margin:0;font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.stat{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);border-radius:10px;padding:6px 8px}
+.stat small{display:block;color:var(--mute);font-size:11.5px}
+.stat b{font-size:17px}
+.pfbar{height:4px;border-radius:2px;background:rgba(255,255,255,.08);margin-top:4px;position:relative;overflow:hidden}
+.pfbar i{position:absolute;left:0;top:0;bottom:0;border-radius:2px}
+.pfbar::after{content:"";position:absolute;left:43.3%;top:-2px;bottom:-2px;width:1px;background:#fff8}
+.live{border-top:1px dashed rgba(255,255,255,.12);padding-top:8px;display:grid;gap:4px}
+.live .row{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}
+svg.spark{width:100%;height:40px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chip{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:0 8px;color:var(--mute)}
+.gates{display:grid;gap:3px;font-size:13px}
+.gates span::before{content:"○ ";color:var(--mute)}
+.gates span.ok::before{content:"● ";color:var(--down)}
+.gates b{font-size:12px;color:var(--mute);font-weight:500}
+.warn{font-size:13px;color:#ff9a9e}
+.verdict{font-size:13px;color:var(--mute);margin:0}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}
+.owner{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#0b1519}
+.back{display:none}
+.card.flip .front{display:none}.card.flip .back{display:grid}
+.back dl{margin:0;display:grid;gap:6px;font-size:13.5px}
+.back dt{color:var(--mute);font-size:12px}
+.back dd{margin:0}
+.env{display:grid;gap:4px;font-size:12.5px}
+.envrow{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.envrow b{width:34px;color:var(--mute);font-weight:500}
+.envchip{border:1px solid rgba(255,255,255,.12);border-radius:6px;padding:0 6px}
+.envchip i{font-style:normal;color:var(--mute);margin-left:2px}
+.envchip.up i{color:var(--up)}.envchip.down i{color:var(--down)}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:13px;border-left:2px solid var(--c);padding-left:10px}
+.tl b{color:var(--mute);font-weight:500;margin-right:6px}
+
+section{margin-top:22px}
+section h2{font-size:18px;margin:0 0 8px}
+.factors{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.factor{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13.5px}
+.factor b{display:flex;justify-content:space-between;gap:8px}
+.factor small{color:var(--mute)}
+.d-on{color:var(--down)}.d-collecting{color:var(--warn)}.d-downloading{color:var(--t-shadow)}.d-off{color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mute);font-weight:500;font-size:13px}
+.empty{color:var(--mute);padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>🃏 策略池</h1>
+  <span id="src">讀取中…</span>
+  <a href="office.html">← 回辦公室</a>
+</header>
+
+<div class="ladder" id="ladder" role="group" aria-label="依等級篩選"></div>
+<div class="grid" id="grid"></div>
+
+<section>
+  <h2>升降級規則</h2>
+  <div class="tablewrap"><table id="rules"><thead><tr><th>從</th><th>到</th><th>條件</th></tr></thead><tbody></tbody></table></div>
+  <p class="mute" style="font-size:13px">紀錄只新增、不回頭修改。每月用新資料重驗一次，結果寫回卡片的升降紀錄。</p>
+</section>
+
+<section>
+  <h2>因子庫</h2>
+  <div class="factors" id="factors"></div>
+</section>
+
+<script>
+const TEAM = {"曉晨":"#f08a5d","秋實":"#f6c453","定遠":"#8ec5ff","疾風":"#e5484d","守一":"#ff9f1c","明鏡":"#2fb889"};
+const TIERC = {research:"var(--t-research)", shadow:"var(--t-shadow)", paper:"var(--t-paper)", live:"var(--t-live)"};
+const STATUS = {failed:"驗證未過", watch:"觀察中", active:"有效"};
+const DATA = {on:"已接上", collecting:"收集中", downloading:"下載中", off:"未接"};
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = n => n == null ? "—" : (n > 0 ? "+" : "") + Math.round(n).toLocaleString("zh-TW");
+const wan = n => n == null ? "—" : (n > 0 ? "+" : "") + (n / 10000).toFixed(1) + " 萬";
+const cls = n => n > 0 ? "up" : n < 0 ? "down" : "";
+const pfc = p => p == null ? "" : p >= 1.3 ? "up" : p >= 1 ? "" : "down";
+let P = null, filter = null, flipped = new Set();
+
+function pfStat(label, p){
+  const w = p == null ? 0 : Math.min(100, p / 3 * 100);
+  const col = p == null ? "transparent" : p >= 1.3 ? "var(--up)" : p >= 1 ? "var(--warn)" : "var(--down)";
+  return `<div class="stat"><small>${label}</small><b class="num ${pfc(p)}">${p == null ? "—" : p.toFixed(2)}</b>
+    <div class="pfbar" title="白線＝及格線 1.3"><i style="width:${w}%;background:${col}"></i></div></div>`;
+}
+function spark(curve){
+  if (!curve || curve.length < 2) return "";
+  const v = curve.map(x => x[1]), lo = Math.min(0, ...v), hi = Math.max(0, ...v), W = 260, H = 40;
+  const y = x => H - 3 - (x - lo) / ((hi - lo) || 1) * (H - 6), dx = W / (v.length - 1);
+  const pts = v.map((x, i) => `${(i * dx).toFixed(1)},${y(x).toFixed(1)}`).join(" ");
+  const last = v[v.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="累計損益曲線">
+    <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#fff3" stroke-dasharray="3 3"/>
+    <polyline points="${pts}" fill="none" stroke="${last >= 0 ? "#e45b61" : "#43b88d"}" stroke-width="2"/></svg>`;
+}
+function envBlock(L){
+  if (!L || !L.by_env) return "";
+  const dims = Object.entries(L.by_env).map(([dim, xs]) => `<div class="envrow"><b>${esc(dim)}</b>${xs.filter(x => x.n).map(x =>
+    `<span class="envchip ${cls(x.net)}" title="${x.n} 筆、獲利因子 ${x.pf ?? "—"}">${esc(x.name)} <i class="num">${x.n}筆 ${fmt(x.net)}</i></span>`).join("") || '<span class="mute">—</span>'}</div>`).join("");
+  return `<div><div class="mute" style="font-size:12px;margin-bottom:4px">實戰的盤勢成績（${L.env_days ?? 0}/${L.days} 天已標記）</div><div class="env">${dims}</div></div>`;
+}
+function card(c){
+  const bt = c.backtest || {}, L = c.live, tierName = (P.tiers.find(t => t.id === c.tier) || {}).name;
+  const fname = id => (P.factors.find(f => f.id === id) || {name: id}).name;
+  const liveBlock = c.live_table ? (L ? `<div class="live">
+      <div class="row"><span class="mute">${esc(c.live_label)}（${L.days} 天、${L.n} 筆）</span><b class="num ${cls(L.net)}">${fmt(L.net)}</b></div>
+      <div class="row"><span class="mute">獲利因子／勝率／最大回落</span><span class="num"><b class="${pfc(L.pf)}">${L.pf ?? "—"}</b>／${Math.round(L.win * 100)}%／${fmt(L.mdd)}</span></div>
+      ${spark(L.curve)}</div>` : `<div class="live mute" style="font-size:13px">${esc(c.live_label)}：還沒有紀錄（下個交易日開始）</div>`) : "";
+  return `<article class="card t-${c.tier} ${c.status}${flipped.has(c.id) ? " flip" : ""}" data-id="${esc(c.id)}">
+   <div class="in">
+    <div class="top"><div class="code">${esc(c.id)}</div>
+      <div><h2>${esc(c.name)}</h2><small>${esc(c.source)}</small></div>
+      <span class="tier">${esc(tierName)}</span></div>
+    <span class="status ${c.status}">${STATUS[c.status] || c.status}</span>
+    <div class="front" style="display:${flipped.has(c.id) ? "none" : "grid"};gap:10px">
+      <p class="idea">${esc(c.idea)}</p>
+      <div class="stats">${pfStat("回測", bt.pf)}${pfStat("上半年", bt.pf_h1)}${pfStat("下半年", bt.pf_h2)}</div>
+      <div class="mute num" style="font-size:12.5px">${esc(bt.period)}・${bt.n ?? "—"} 筆・${wan(bt.net)}${bt.win != null ? "・勝率 " + Math.round(bt.win * 100) + "%" : ""}</div>
+      ${liveBlock}
+      <div class="chips">${(c.factors || []).map(f => `<span class="chip">${esc(fname(f))}</span>`).join("")}</div>
+      ${c.gates && c.gates.length ? `<div class="gates"><b>升級條件</b>${c.gates.map(g => `<span class="${g.ok ? "ok" : ""}">${esc(g.name)}</span>`).join("")}</div>` : ""}
+      ${c.warn ? `<div class="warn">⚠ ${esc(c.warn)}</div>` : ""}
+      <p class="verdict">${esc(c.verdict)}</p>
+    </div>
+    <div class="back" style="gap:10px">
+      <dl><dt>進場</dt><dd>${esc(c.entry)}</dd><dt>出場</dt><dd>${esc(c.exit)}</dd>
+          <dt>回測備註</dt><dd>${esc(bt.note)}</dd></dl>
+      ${envBlock(c.live)}
+      <div><div class="mute" style="font-size:12px;margin-bottom:4px">升降紀錄</div>
+        <ul class="tl">${(c.timeline || []).map(t => `<li><b class="num">${esc(t.date.slice(5))}</b>${esc(t.event)}</li>`).join("")}</ul></div>
+    </div>
+    <div class="foot"><span class="owner"><span class="av" style="background:${TEAM[c.owner] || "#999"}">${esc((c.owner || "?")[0])}</span>${esc(c.owner)} 負責</span>
+      <button type="button" data-flip="${esc(c.id)}" aria-expanded="${flipped.has(c.id)}">${flipped.has(c.id) ? "看成績" : "看規則"}</button></div>
+   </div></article>`;
+}
+function render(){
+  if (!P){ document.getElementById("grid").innerHTML = `<div class="empty">還沒有策略池資料（收盤後會自動產生）</div>`; return; }
+  const order = {live: 0, paper: 1, shadow: 2, research: 3};
+  const lad = document.getElementById("ladder");
+  lad.innerHTML = P.tiers.map(t => `<button class="rung" style="--c:${TIERC[t.id]}" data-tier="${t.id}" aria-pressed="${filter === t.id}">
+      <b><span class="gem"></span>${esc(t.name)}</b><small>${esc(t.desc)}</small>
+      <span class="cnt num">${P.cards.filter(c => c.tier === t.id).length}</span></button>`).join("");
+  const cards = P.cards.filter(c => !filter || c.tier === filter).sort((a, b) => order[a.tier] - order[b.tier]);
+  document.getElementById("grid").innerHTML = cards.length ? cards.map(card).join("") : `<div class="empty">這一級目前沒有策略</div>`;
+  document.querySelector("#rules tbody").innerHTML = P.rules.map(r => `<tr><td>${esc(r.from)}</td><td>${esc(r.to)}</td><td>${esc(r.need)}</td></tr>`).join("");
+  document.getElementById("factors").innerHTML = P.factors.map(f => `<div class="factor"><b>${esc(f.name)}<span class="d-${f.data}">${DATA[f.data] || f.data}</span></b><small>${esc(f.plain)}</small></div>`).join("");
+  document.getElementById("src").textContent = "更新：" + (P.at || "").replace("T", " ");
+}
+document.addEventListener("click", e => {
+  const f = e.target.closest("[data-flip]");
+  if (f){ const id = f.dataset.flip; flipped.has(id) ? flipped.delete(id) : flipped.add(id); render(); return; }
+  const t = e.target.closest("[data-tier]");
+  if (t){ filter = filter === t.dataset.tier ? null : t.dataset.tier; render(); }
+});
+window.OFFICE = window.OFFICE || {};
+function load(){
+  const s = document.createElement("script");
+  s.src = "../data/office/strategies.js?t=" + Date.now();
+  s.onload = () => { s.remove(); const d = window.OFFICE.strategies; if (d && JSON.stringify(d) !== JSON.stringify(P)){ P = d; render(); } };
+  s.onerror = () => { s.remove(); if (!P) render(); };
+  document.head.appendChild(s);
+}
+if (new URLSearchParams(location.search).has("embed")){
+  document.querySelector("header a").remove();
+  document.querySelector("header h1").remove();
+  document.body.style.paddingTop = "6px";
+}
+load(); setInterval(load, 60000);
+</script>
+</body>
+</html>
