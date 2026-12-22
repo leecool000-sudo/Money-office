@@ -1,1 +1,1 @@
-window.OFFICE=window.OFFICE||{};window.OFFICE["picker"]={"phase": "working", "msg": "等收盤資料公布，14:51 再試", "at": "2026-12-21T14:41:58"};
+window.OFFICE=window.OFFICE||{};window.OFFICE["picker"]={"phase": "done", "msg": "選股完成：2026-12-22 名單 60 檔（自動 60、自選 0），行情日 2026-12-21", "at": "2026-12-22T08:50:04"};
