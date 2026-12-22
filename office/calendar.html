@@ -112,6 +112,19 @@ table tbody tr:hover{background:rgba(213,180,119,.065)}
   header h1{font-size:19px}
 }
 
+
+/* 卡片標示（2026-12-22） */
+.cardnote{margin:0 0 12px;padding:8px 12px;border-radius:10px;font-size:13.5px;line-height:1.6;background:rgba(213,180,119,.08);border:1px solid rgba(213,180,119,.28)}
+.cardid{display:inline-block;min-width:18px;padding:0 4px;margin-right:2px;border-radius:4px;font-size:11px;font-weight:800;color:#0b1015;background:#b896f2;text-align:center}
+.cardtag{display:inline-flex;align-items:center;gap:8px;margin:2px 0 6px;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:700;border:1px solid #b896f2;color:#d9c6ff}
+.cardtag span{font-weight:500;color:var(--mute,#a9b0b8);font-size:12px}
+.shadows{margin:10px 0 4px;padding:8px 10px;border-radius:10px;border:1px dashed rgba(127,178,229,.45);background:rgba(127,178,229,.06)}
+.sh-title{font-size:12px;color:var(--mute,#a9b0b8);margin-bottom:4px}
+.sh-row{display:grid;grid-template-columns:30px 1fr auto 76px;gap:8px;align-items:center;font-size:13.5px;padding:3px 0;border-top:1px solid rgba(255,255,255,.06)}
+.sh-row:first-of-type{border-top:0}
+.sh-id{display:inline-grid;place-items:center;height:22px;border-radius:5px;font-size:11px;font-weight:800;color:#0b1015;background:#7fb2e5}
+.sh-name small{margin-left:6px;color:var(--mute,#a9b0b8);font-size:11.5px}
+.sh-row b{text-align:right}
 </style>
 </head>
 <body>
@@ -125,13 +138,14 @@ table tbody tr:hover{background:rgba(213,180,119,.065)}
 </header>
 
 <section class="kpis" aria-label="本月摘要">
-  <div class="kpi"><small>本月淨損益</small><b class="num" id="kNet">—</b></div>
+  <div class="kpi"><small id="kNetLabel">本月淨損益</small><b class="num" id="kNet">—</b></div>
   <div class="kpi"><small>交易日</small><b class="num" id="kDays">—</b></div>
   <div class="kpi"><small>賺錢天數 / 賠錢天數</small><b class="num" id="kWL">—</b></div>
   <div class="kpi"><small>交易筆數・勝率</small><b class="num" id="kN">—</b></div>
   <div class="kpi"><small>手續費 + 稅</small><b class="num" id="kCost">—</b></div>
 </section>
 
+<p class="cardnote" id="cardNote"></p>
 <div class="layout">
   <section class="cal" aria-label="月曆">
     <div class="grid" id="grid"></div>
@@ -148,7 +162,7 @@ const cls = n => n > 0 ? "up" : n < 0 ? "down" : "";
 const pad = n => String(n).padStart(2, "0");
 const todayStr = (() => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; })();
 
-let DAYS = {}, cur = null, sel = null, tab = "trades", loaded = false;
+let DAYS = {}, CARD = {id: "A", name: "量價轉折", tier: "模擬"}, cur = null, sel = null, tab = "trades", loaded = false;
 
 window.OFFICE = window.OFFICE || {};
 function load(){
@@ -163,7 +177,7 @@ function apply(ok){
   const src = document.getElementById("src");
   if (!ok || !c){ src.textContent = loaded ? src.textContent : "還沒有交易紀錄（收盤後會自動產生）"; if (!loaded) render(); return; }
   const changed = JSON.stringify(c.days) !== JSON.stringify(DAYS);
-  DAYS = c.days || {};
+  DAYS = c.days || {}; if (c.card) CARD = c.card;
   src.textContent = "更新於 " + (c.at || "").replace("T", " ").slice(5, 16);
   if (!loaded){
     const ds = Object.keys(DAYS).sort();
@@ -203,7 +217,7 @@ function render(){
     h += `<button class="day ${c}${t}${x.ds === sel ? " sel" : ""}" data-d="${x.ds}" aria-pressed="${x.ds === sel}" aria-label="${x.ds} 淨損益 ${fmt(r.net)}">
       <span class="d">${x.d}${r.mode === "backfill" ? ' <span class="tag">補跑</span>' : ""}</span>
       <span class="p num ${cls(r.net)}">${fmt(r.net)}</span>
-      <span class="n">${r.n} 筆</span></button>`;
+      <span class="n"><b class="cardid">${esc(CARD.id)}</b> ${r.n} 筆</span></button>`;
   }
   grid.innerHTML = h;
   const kNet = document.getElementById("kNet");
@@ -212,6 +226,8 @@ function render(){
   document.getElementById("kWL").innerHTML = `<span class="up">${w}</span> / <span class="down">${l}</span>`;
   document.getElementById("kN").textContent = n ? `${n} 筆・${Math.round(wins / n * 100)}%` : "0 筆";
   document.getElementById("kCost").textContent = Math.round(cost).toLocaleString("zh-TW");
+  document.getElementById("kNetLabel").textContent = `本月淨損益（卡 ${CARD.id}）`;
+  document.getElementById("cardNote").innerHTML = `🃏 月曆上的損益是 <b>卡 ${esc(CARD.id)}「${esc(CARD.name)}」</b>（${esc(CARD.tier)}級：盤中用群益行情模擬下單）的成績。其他策略卡是收盤後補跑的<b>影子紀錄</b>（不下單），點日期後列在明細下方。`;
   renderDetail();
 }
 
@@ -221,9 +237,13 @@ function renderDetail(){
   if (!r){ el.innerHTML = `<p class="emptymsg">${Object.keys(DAYS).length ? "點左邊的日期看當天明細" : "還沒有交易紀錄。<br>每天收盤後（約 13:40）會自動更新。"}</p>`; return; }
   const wd = "日一二三四五六"[new Date(sel + "T00:00").getDay()];
   let h = `<h2>${sel}（週${wd}）<span class="num ${cls(r.net)}" style="float:right">${fmt(r.net)}</span></h2>
+    <div class="cardtag">🃏 卡 ${esc(CARD.id)}・${esc(CARD.name)}<span>${esc(CARD.tier)}・盤中模擬下單</span></div>
     <div class="mute" style="font-size:14px">${r.n} 筆・勝率 ${Math.round(r.win_rate * 100)}%・毛損益 ${fmt(r.gross)}・成本 ${r.cost.toLocaleString("zh-TW")}・進場金額 ${(r.amount / 10000).toFixed(1)} 萬
     ${r.rejected ? `・${r.rejected} 個訊號沒做` : ""}${r.mode === "backfill" ? "・<span class='tag'>補跑（1 分 K 估算）</span>" : ""}</div>
     ${r.halted ? `<p style="color:var(--warn)">⚠️ 停機：${esc(r.halted)}</p>` : ""}
+    ${(r.shadows || []).length ? `<div class="shadows"><div class="sh-title">同一天的影子卡（收盤後補跑，未下單，不算進上面的損益）</div>
+      ${r.shadows.map(x => `<div class="sh-row"><span class="sh-id">${esc(x.id)}</span><span class="sh-name">${esc(x.name)}<small>${esc(x.tier)}${x.label && x.label !== "影子紀錄" ? "・" + esc(x.label) : ""}</small></span>
+        <span class="num mute">${x.n ? `${x.n} 筆・勝 ${x.wins}` : (x.ran === false ? "尚未執行" : "沒有訊號")}</span><b class="num ${cls(x.net)}">${x.n ? fmt(x.net) : "—"}</b></div>`).join("")}</div>` : ""}
     <div class="tabs" role="tablist">
       <button role="tab" aria-selected="${tab === "trades"}" data-tab="trades">進出場明細</button>
       <button role="tab" aria-selected="${tab === "meet"}" data-tab="meet">檢討會議</button>
