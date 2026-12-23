@@ -289,7 +289,7 @@ function details(id, D){
     return [row("最新名單", esc(wl.for_day)), row("檔數", `${wl.count} 檔（自動 ${wl.auto}、自選 ${wl.extra}）`),
             row("行情日", esc(wl.data_date)), row("全市場掃描", wl.universe.toLocaleString("zh-TW")+" 檔")];
   }
-  if (id==="command") return [row("盤中模擬","卡 A 量價轉折"), row("影子紀錄","卡 B、D、S3（收盤後補跑）"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
+  if (id==="command") return [row("盤中模擬","卡 A 量價轉折"), row("影子紀錄","卡 B、D、S3、S3-2、S3-4、F（收盤後補跑）"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
   if (id==="trader"){
     const op = (en.open||[]).map(p=>{const u=(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty;return row(`${esc(p.sym)} ${esc(p.side)} ${p.qty} 張`, `${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`, cls(u));});
     return [row("執行策略", "卡 A 量價轉折（模擬）"), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
@@ -354,11 +354,52 @@ function setLighting(day){
   if (b){ b.textContent = day ? "🌙 夜間場景" : "☀️ 日間場景"; b.setAttribute("aria-pressed", String(day)); }
 }
 
-const M = (c, o={}) => new THREE.MeshLambertMaterial({color:c, ...o});
+// OFFICE 3.5 — PBR material baseline (Three.js r128).
+const M = (c, o={}) => new THREE.MeshStandardMaterial({
+  color:c, metalness:0.16, roughness:0.68, ...o
+});
+
 const box = (w,h,d,c,o) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d), M(c,o));
 
+// Procedural PBR texture maps: locally generated in Canvas, no external image dependency.
+function makeMaterialTexture(kind, base, vein, repeatX=2, repeatY=2){
+  const c=document.createElement("canvas"); c.width=512; c.height=512;
+  const x=c.getContext("2d");
+  x.fillStyle=base; x.fillRect(0,0,512,512);
+  if(kind==="marble"){
+    for(let band=0;band<8;band++){
+      x.beginPath();
+      for(let px=0;px<=512;px+=4){
+        const py=band*76+Math.sin(px*.018+band)*13+Math.sin(px*.047+band*2)*5;
+        if(px===0)x.moveTo(px,py);else x.lineTo(px,py);
+      }
+      x.strokeStyle=vein; x.globalAlpha=.18+(band%3)*.045; x.lineWidth=2+(band%2)*2; x.stroke();
+      x.globalAlpha=1;
+    }
+    for(let i=0;i<70;i++){
+      const px=(i*83)%512, py=(i*137)%512;
+      x.fillStyle="rgba(255,255,255,.025)";x.fillRect(px,py,2,2);
+    }
+  }else if(kind==="wood"){
+    for(let band=0;band<44;band++){
+      const py=band*12;
+      x.beginPath();x.moveTo(0,py);
+      for(let px=0;px<=512;px+=8)x.lineTo(px,py+Math.sin(px*.014+band*.8)*2.8+Math.sin(px*.041+band)*1.1);
+      x.strokeStyle=vein;x.globalAlpha=.13+(band%4)*.025;x.lineWidth=1+(band%3)*.5;x.stroke();x.globalAlpha=1;
+    }
+  }
+  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(repeatX,repeatY);tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
+  return tex;
+}
+const marbleMap=makeMaterialTexture("marble","#343d43","#d5c5a6",3,3);
+const walnutMap=makeMaterialTexture("wood","#4b3023","#d0a06a",2,2);
+const marbleMat=new THREE.MeshStandardMaterial({color:"#d8d4ca",map:marbleMap,metalness:.28,roughness:.3});
+const walnutMat=new THREE.MeshStandardMaterial({color:"#d6b28b",map:walnutMap,metalness:.08,roughness:.48});
+
+
 // 樓板與走道
-const floor = new THREE.Mesh(new THREE.CylinderGeometry(40,40,.72,96),M("#26313a"));floor.position.y=-.36;scene.add(floor);
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(40,40,.72,96),new THREE.MeshStandardMaterial({color:"#9ba2a4",map:marbleMap,metalness:.32,roughness:.34}));floor.position.y=-.36;scene.add(floor);
 const floorInset=new THREE.Mesh(new THREE.CylinderGeometry(35.8,35.8,.035,96),new THREE.MeshBasicMaterial({color:"#39444a"}));floorInset.position.y=.02;scene.add(floorInset);
 const goldTrim=new THREE.Mesh(new THREE.TorusGeometry(38.8,.12,8,128),new THREE.MeshBasicMaterial({color:"#b8945a"}));goldTrim.rotation.x=Math.PI/2;goldTrim.position.y=.08;scene.add(goldTrim);
 const ring = new THREE.Mesh(new THREE.RingGeometry(10.5, 13, 72), new THREE.MeshBasicMaterial({color:"#9a7948"}));
@@ -532,7 +573,7 @@ function label(text1, text2, color, w=512, h=160){
 TEAM.forEach((m, i) => {
   const a = i/TEAM.length*Math.PI*2 + Math.PI/6;
   const g = new THREE.Group(); g.position.set(Math.cos(a)*ROOM_R, 0, Math.sin(a)*ROOM_R); g.rotation.y = -a + Math.PI/2; scene.add(g);
-  const fl = box(13, 0.25, 10, "#22383f"); fl.position.y = 0.12; g.add(fl);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(13,0.25,10),new THREE.MeshStandardMaterial({color:m.desk,map:walnutMap,metalness:.10,roughness:.52})); fl.position.y=0.12; g.add(fl);
   const rug = box(8, 0.05, 5.2, m.desk); rug.position.set(0, 0.27, 0.6); g.add(rug);
   const glass = M("#9fd4ff", {transparent:true, opacity:.14});
   const back = box(13, 3, 0.25, "#2b4852"); back.position.set(0, 1.5, 4.9); g.add(back);
@@ -548,7 +589,7 @@ TEAM.forEach((m, i) => {
   const ceilingBeam=box(13,.16,.24,"#39434a");ceilingBeam.position.set(0,3.15,0);g.add(ceilingBeam);
   const ceilingGold=box(12.8,.035,.28,"#b8945a");ceilingGold.position.set(0,3.24,0);g.add(ceilingGold);
   // 桌子、螢幕、椅子
-  const desk = box(5, 0.25, 2, "#cfd8d6"); desk.position.set(0, 1.35, 2.4); g.add(desk);
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(5,0.25,2),new THREE.MeshStandardMaterial({color:"#d8c4a3",map:walnutMap,metalness:.12,roughness:.38})); desk.position.set(0,1.35,2.4); g.add(desk);
   for (const lx of [-2.3, 2.3]) { const leg = box(0.15, 1.3, 1.8, "#8a9a9c"); leg.position.set(lx, 0.65, 2.4); g.add(leg); }
   const monCount = m.id==="trader"?3: m.id==="risk"?2:1;
   for (let k=0;k<monCount;k++){
@@ -598,6 +639,29 @@ TEAM.forEach((m, i) => {
   const coveGlow=new THREE.MeshBasicMaterial({color:"#f1d7a5",transparent:true,opacity:.28});
   const covePanel=box(11.5,.025,.16,"#f1d7a5",{transparent:true,opacity:.28});
   covePanel.position.set(0,3.25,-4.53);g.add(covePanel);
+
+  // OFFICE 3.5 — room-specific color, layered materials and decor.
+  const roomLight=new THREE.PointLight(m.color,7.5,15,2);
+  roomLight.position.set(0,3.1,1.0);g.add(roomLight);
+  const accentRail=box(10.8,.045,.07,m.color);
+  accentRail.position.set(0,3.31,-4.42);g.add(accentRail);
+  // Planter + stylized foliage, placed away from the desk interaction area.
+  const pbrPlanter=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.58,18),
+    new THREE.MeshStandardMaterial({color:"#303a3c",metalness:.55,roughness:.32}));
+  pbrPlanter.position.set(-5.0,.58,-3.5);g.add(pbrPlanter);
+  const pbrSoil=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.045,18),
+    new THREE.MeshStandardMaterial({color:"#241d18",roughness:1}));
+  pbrSoil.position.set(-5,.89,-3.5);g.add(pbrSoil);
+  for(let leaf=0;leaf<7;leaf++){
+    const angle=leaf/7*Math.PI*2;
+    const pbrLeaf=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),
+      new THREE.MeshStandardMaterial({color:leaf%2?"#397d62":"#5b9b70",roughness:.82}));
+    pbrLeaf.scale.set(.34,1.12,.2);
+    pbrLeaf.position.set(-5+Math.cos(angle)*.28,1.35+(leaf%3)*.12,-3.5+Math.sin(angle)*.28);
+    pbrLeaf.rotation.z=Math.cos(angle)*.45;g.add(pbrLeaf);
+  }
+  const metalDeskEdge=box(5.05,.045,2.04,"#b9955e");
+  metalDeskEdge.position.set(0,1.22,2.4);g.add(metalDeskEdge);
   // 房間特色
   if (m.id==="research"){ for (let k=0;k<3;k++){ const bk = box(0.5, 2.4, 2.2, ["#f08a5d","#3b4f5a","#cfd8d6"][k]); bk.position.set(-5.3, 1.3, 2.6-k*2.4); g.add(bk);} }
   if (m.id==="picker"){ const board = box(3.6, 2.2, 0.1, "#eef3f1"); board.position.set(-4.2, 2.1, 4.7); g.add(board); for (let k=0;k<6;k++){ const n = box(0.7,0.55,0.05, ["#f6c453","#ffb3a7","#9fd4ff"][k%3]); n.position.set(-5.4+(k%3)*1.15, 2.6-Math.floor(k/3)*0.85, 4.62); g.add(n);} }
@@ -735,37 +799,53 @@ TEAM.forEach((m,i)=>{
 let selected = null;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 let drag = null;
-renderer.domElement.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, t:target.clone(), moved:false}; });
+let orbitYaw = Math.PI/4, orbitPitch = 0.72;
+let yawGoal = orbitYaw, pitchGoal = orbitPitch;
+let pointerMode = "orbit";
+renderer.domElement.style.touchAction="none";
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => {
+  pointerMode=(e.button===2||e.shiftKey)?"pan":"orbit";
+  drag={x:e.clientX,y:e.clientY,t:target.clone(),yaw:yawGoal,pitch:pitchGoal,moved:false,pointerId:e.pointerId};
+  renderer.domElement.setPointerCapture?.(e.pointerId);
+});
 addEventListener("pointermove", e => {
-  if (!drag) return;
-  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-  if (Math.abs(dx)+Math.abs(dy) > 6) drag.moved = true;
-  if (!drag.moved) return;
-  const k = (cam.top - cam.bottom) / innerHeight;
-  const right = new THREE.Vector3(1,0,-1).normalize(), fwd = new THREE.Vector3(-1,0,-1).normalize();
-  camGoal.copy(drag.t).addScaledVector(right, -dx*k).addScaledVector(fwd, dy*k*1.4);
-  target.copy(camGoal);
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+  if(!drag.moved)return;
+  if(pointerMode==="orbit"){
+    yawGoal=drag.yaw-dx*.006;
+    pitchGoal=Math.max(.22,Math.min(1.28,drag.pitch+dy*.0045));
+  }else{
+    const k=(cam.top-cam.bottom)/innerHeight;
+    const right=new THREE.Vector3(Math.cos(yawGoal),0,-Math.sin(yawGoal));
+    const fwd=new THREE.Vector3(-Math.sin(yawGoal),0,-Math.cos(yawGoal));
+    camGoal.copy(drag.t).addScaledVector(right,-dx*k).addScaledVector(fwd,dy*k);
+    target.copy(camGoal);
+  }
 });
 addEventListener("pointerup", e => {
-  if (drag && !drag.moved){
-    const r = renderer.domElement.getBoundingClientRect();
-    ptr.set((e.clientX-r.left)/r.width*2-1, -(e.clientY-r.top)/r.height*2+1);
-    ray.setFromCamera(ptr, cam);
-    const hit = ray.intersectObjects(pickables, false)[0];
-    if (hit) select(hit.object.userData.member);
+  if(drag&&!drag.moved){
+    const r=renderer.domElement.getBoundingClientRect();
+    ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ptr,cam);
+    const hit=ray.intersectObjects(pickables,false)[0];
+    if(hit)select(hit.object.userData.member);
   }
-  drag = null;
+  drag=null;
 });
-renderer.domElement.addEventListener("wheel", e => { e.preventDefault(); zoomGoal = Math.min(2.6, Math.max(0.7, zoomGoal * (e.deltaY>0?0.9:1.1))); }, {passive:false});
-let pinch = null;
-renderer.domElement.addEventListener("touchmove", e => {
-  if (e.touches.length !== 2) return;
-  const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
-  if (pinch) zoomGoal = Math.min(2.6, Math.max(0.7, zoomGoal * d / pinch));
-  pinch = d;
-}, {passive:true});
-renderer.domElement.addEventListener("touchend", () => pinch = null);
-
+renderer.domElement.addEventListener("wheel",e=>{
+  e.preventDefault();zoomGoal=Math.min(2.8,Math.max(.62,zoomGoal*(e.deltaY>0?.9:1.1)));
+},{passive:false});
+let pinch=null;
+renderer.domElement.addEventListener("touchmove",e=>{
+  if(e.touches.length!==2)return;
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(pinch)zoomGoal=Math.min(2.8,Math.max(.62,zoomGoal*d/pinch));
+  pinch=d;
+},{passive:true});
+renderer.domElement.addEventListener("touchend",()=>pinch=null);
 function select(id){
   selected = id;
   if (id){ camGoal.copy(rooms[id].center).multiplyScalar(0.72); zoomGoal = 1.7; }
@@ -837,7 +917,16 @@ function tick(t){
   const dt = Math.min(0.05, (t - last)/1000); last = t; blinkT += dt;
   target.lerp(camGoal, reduce ? 1 : 0.08);
   zoom += (zoomGoal - zoom) * (reduce ? 1 : 0.1); resize();
-  cam.position.copy(target).add(ISO); cam.lookAt(target);
+  orbitYaw += (yawGoal-orbitYaw)*0.12;
+  orbitPitch += (pitchGoal-orbitPitch)*0.12;
+  const orbitRadius=80/zoom;
+  const horizontal=Math.cos(orbitPitch)*orbitRadius;
+  cam.position.set(
+    target.x+Math.sin(orbitYaw)*horizontal,
+    target.y+Math.sin(orbitPitch)*orbitRadius,
+    target.z+Math.cos(orbitYaw)*horizontal
+  );
+  cam.lookAt(target);
   for (const m of TEAM){
     const c = chars[m.id], st = c.st;
     if (st.s === "work") c.goal.copy(rooms[m.id].seat);
@@ -935,6 +1024,16 @@ resize(); paint(); requestAnimationFrame(tick);
 #nav button:hover{background:rgba(213,180,119,.18)!important;border-color:#d5b477!important}
 #card{background:linear-gradient(150deg,rgba(20,34,44,.97),rgba(7,15,22,.97))!important;border:1px solid rgba(224,192,132,.4)!important;border-radius:18px!important;box-shadow:0 22px 60px rgba(0,0,0,.46)!important;backdrop-filter:blur(20px)!important}
 @media(max-width:760px){#roster{display:none!important}#nav{max-width:calc(100% - 16px)!important;overflow-x:auto!important}}
+</style>
+
+<div id="viewHint" aria-hidden="true">拖曳旋轉視角　・　滾輪縮放　・　Shift＋拖曳平移</div>
+<style id="office35-controls-style">
+#viewHint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;
+padding:6px 12px;border:1px solid rgba(213,180,119,.22);border-radius:999px;
+background:rgba(8,16,23,.68);color:#d9c69f;font-size:11px;letter-spacing:.04em;
+backdrop-filter:blur(12px);pointer-events:none;white-space:nowrap;opacity:.82}
+#stage canvas{cursor:grab}#stage canvas:active{cursor:grabbing}
+@media(max-width:760px){#viewHint{bottom:68px;font-size:10px}}
 </style>
 
 </body>
