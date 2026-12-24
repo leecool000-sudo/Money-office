@@ -265,9 +265,9 @@ function statusAll(min, dow, D){
            : wl ? idle(`${wl.for_day.slice(5).replace("-","/")} 名單 ${wl.count} 檔`)
            : idle(fd.symbols?`名單 ${fd.symbols} 檔`:"待命");
   S.command = blocked ? {s:"warn", txt: sup.phase==="login_blocked"?"群益登入被拒":"程式停止"}
-            : (sup.phase==="running"||sup.phase==="start") && (ph==="pre"||ph==="open") ? {s:"work", txt:"卡 A 量價轉折 運作中"}
+            : (sup.phase==="running"||sup.phase==="start") && (ph==="pre"||ph==="open") ? {s:"work", txt:`卡 ${en.card||"A 量價轉折"} 運作中`}
             : sup.phase==="restarting" ? {s:"warn", txt:"程式重啟中"} : idle("待命");
-  S.trader = ph==="open" && sup.phase!=="done" ? (stale ? {s:"warn", txt:"行情中斷"} : {s:"work", txt:`卡A・持倉 ${(en.open||[]).length} 檔・今日 ${en.trades||0} 筆`}) : idle(en.trades?`卡A・今日 ${en.trades} 筆`:"待命");
+  S.trader = ph==="open" && sup.phase!=="done" ? (stale ? {s:"warn", txt:"行情中斷"} : {s:"work", txt:`${en.card||"卡A"}・持倉 ${(en.open||[]).length} 檔・今日 ${en.trades||0} 筆`}) : idle(en.trades?`${en.card||"卡A"}・今日 ${en.trades} 筆`:"待命");
   const lossWarn = (en.net||0) <= -0.75*LOSS_LIMIT, quotaWarn = used >= 0.9*quota;
   S.risk = en.halted ? {s:"warn", txt:"已停機："+(en.halt_reason||"")}
          : ph==="open" && (lossWarn||quotaWarn) ? {s:"warn", txt: lossWarn?"接近單日虧損上限":"額度快用完"}
@@ -289,16 +289,16 @@ function details(id, D){
     return [row("最新名單", esc(wl.for_day)), row("檔數", `${wl.count} 檔（自動 ${wl.auto}、自選 ${wl.extra}）`),
             row("行情日", esc(wl.data_date)), row("全市場掃描", wl.universe.toLocaleString("zh-TW")+" 檔")];
   }
-  if (id==="command") return [row("盤中模擬","卡 A 量價轉折"), row("影子紀錄","卡 B、D、S3、S3-2、S3-4、F（收盤後補跑）"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
+  if (id==="command") return [row("盤中模擬", esc("卡 "+(en.card||"A 量價轉折"))), row("影子紀錄","卡 B、D、S3、S3-2 等（收盤後補跑）"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
   if (id==="trader"){
     const op = (en.open||[]).map(p=>{const u=(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty;return row(`${esc(p.sym)} ${esc(p.side)} ${p.qty} 張`, `${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`, cls(u));});
-    return [row("執行策略", "卡 A 量價轉折（模擬）"), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
+    return [row("執行策略", esc("卡 "+(en.card||"A 量價轉折")+"（模擬）")), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
   }
   if (id==="risk") return [row("今日額度", `${Math.round((en.quota_used||0)).toLocaleString("zh-TW")} / ${quota.toLocaleString("zh-TW")}`),
     row("單日虧損上限", "−"+LOSS_LIMIT.toLocaleString("zh-TW")), row("今日損益", money(en.net||0), cls(en.net||0)),
     row("被風控擋下", (en.rejected||0)+" 次"), row("停機", en.halted?"是":"否")];
-  if (id==="review") return rp ? [row("日期", esc(rp.day)), row("卡 A 今日損益", money(rp.net), cls(rp.net)), row("卡 A 交易", rp.trades+" 筆"),
-    row("勝率", Math.round((rp.win_rate||0)*100)+"%"), row(`卡 A 本月（${rp.month_days} 天）`, money(rp.month_net), cls(rp.month_net))]
+  if (id==="review") return rp ? [row("日期", esc(rp.day)), row(esc("卡 "+(rp.card||"A")+" 今日損益"), money(rp.net), cls(rp.net)), row(esc("卡 "+(rp.card||"A")+" 交易"), rp.trades+" 筆"),
+    row("勝率", Math.round((rp.win_rate||0)*100)+"%"), row(`盤中模擬本月（${rp.month_days} 天）`, money(rp.month_net), cls(rp.month_net))]
     : [row("今日日報","收盤後產生")];
   return [];
 }
@@ -540,7 +540,7 @@ function drawScreens(ph, D, clock){
       x.fillStyle = used/quota>=.9?"#ffc83d":"#5aa9ff"; x.fillRect(40, 320, 432*Math.min(1, used/quota), 34);
       x.fillStyle = "#eef3f1"; x.font = "500 30px 'Noto Sans TC', sans-serif";
       x.fillText(`${Math.round(used/10000)} / ${Math.round(quota/10000)} 萬`, 40, 410);
-      x.fillText(`卡A 今日 ${en.trades||0} 筆・持倉 ${(en.open||[]).length} 檔`, 40, 460);
+      x.fillText(`${en.card||"卡A"} 今日 ${en.trades||0} 筆・持倉 ${(en.open||[]).length} 檔`, 40, 460);
     } else {
       x.fillStyle = "#eef3f1"; x.font = "700 120px 'Noto Sans TC', sans-serif"; x.fillText(ph.t, 40, 230);
       x.font = "500 64px 'Noto Sans TC', sans-serif"; x.fillText(clock, 40, 330);

@@ -217,7 +217,7 @@ function render(){
     h += `<button class="day ${c}${t}${x.ds === sel ? " sel" : ""}" data-d="${x.ds}" aria-pressed="${x.ds === sel}" aria-label="${x.ds} 淨損益 ${fmt(r.net)}">
       <span class="d">${x.d}${r.mode === "backfill" ? ' <span class="tag">補跑</span>' : ""}</span>
       <span class="p num ${cls(r.net)}">${fmt(r.net)}</span>
-      <span class="n"><b class="cardid">${esc(CARD.id)}</b> ${r.n} 筆</span></button>`;
+      <span class="n"><b class="cardid">${esc((r.card || CARD).id)}</b> ${r.n} 筆</span></button>`;
   }
   grid.innerHTML = h;
   const kNet = document.getElementById("kNet");
@@ -226,8 +226,8 @@ function render(){
   document.getElementById("kWL").innerHTML = `<span class="up">${w}</span> / <span class="down">${l}</span>`;
   document.getElementById("kN").textContent = n ? `${n} 筆・${Math.round(wins / n * 100)}%` : "0 筆";
   document.getElementById("kCost").textContent = Math.round(cost).toLocaleString("zh-TW");
-  document.getElementById("kNetLabel").textContent = `本月淨損益（卡 ${CARD.id}）`;
-  document.getElementById("cardNote").innerHTML = `🃏 月曆上的損益是 <b>卡 ${esc(CARD.id)}「${esc(CARD.name)}」</b>（${esc(CARD.tier)}級：盤中用群益行情模擬下單）的成績。其他策略卡是收盤後補跑的<b>影子紀錄</b>（不下單），點日期後列在明細下方。`;
+  document.getElementById("kNetLabel").textContent = "本月淨損益（盤中模擬）";
+  document.getElementById("cardNote").innerHTML = `🃏 月曆上的損益是<b>盤中模擬</b>的成績（用群益行情模擬下單）：2026-12-28 前是卡 A，之後是 S3-4＋F，每天的格子有標。其他策略卡是收盤後補跑的<b>影子紀錄</b>（不下單），點日期後列在明細下方。`;
   renderDetail();
 }
 
@@ -237,7 +237,7 @@ function renderDetail(){
   if (!r){ el.innerHTML = `<p class="emptymsg">${Object.keys(DAYS).length ? "點左邊的日期看當天明細" : "還沒有交易紀錄。<br>每天收盤後（約 13:40）會自動更新。"}</p>`; return; }
   const wd = "日一二三四五六"[new Date(sel + "T00:00").getDay()];
   let h = `<h2>${sel}（週${wd}）<span class="num ${cls(r.net)}" style="float:right">${fmt(r.net)}</span></h2>
-    <div class="cardtag">🃏 卡 ${esc(CARD.id)}・${esc(CARD.name)}<span>${esc(CARD.tier)}・盤中模擬下單</span></div>
+    <div class="cardtag">🃏 卡 ${esc((r.card || CARD).id)}・${esc((r.card || CARD).name)}<span>${esc((r.card || CARD).tier)}・盤中模擬下單</span></div>
     <div class="mute" style="font-size:14px">${r.n} 筆・勝率 ${Math.round(r.win_rate * 100)}%・毛損益 ${fmt(r.gross)}・成本 ${r.cost.toLocaleString("zh-TW")}・進場金額 ${(r.amount / 10000).toFixed(1)} 萬
     ${r.rejected ? `・${r.rejected} 個訊號沒做` : ""}${r.mode === "backfill" ? "・<span class='tag'>補跑（1 分 K 估算）</span>" : ""}</div>
     ${r.halted ? `<p style="color:var(--warn)">⚠️ 停機：${esc(r.halted)}</p>` : ""}
@@ -254,7 +254,7 @@ function renderDetail(){
       h += `<div class="tablewrap"><table><thead><tr><th class="l">股票</th><th class="l hs">方向</th><th>進場</th><th>出場</th><th class="l">原因</th><th>淨損益</th></tr></thead><tbody>`;
       for (const t of r.trades){
         const sd = t.side === "BUY" ? '<span class="up">做多</span>' : '<span class="down">做空</span>';
-        h += `<tr><td>${esc(t.symbol)}<br><span class="ms">${sd}</span></td><td class="l hs">${t.side === "BUY" ? '<span class="up">做多</span>' : '<span class="down">做空</span>'} ${t.lots}張</td>
+        h += `<tr><td>${esc(t.symbol)}${t.card ? ` <b class="cardid">${esc(t.card)}</b>` : ""}<br><span class="ms">${sd}</span></td><td class="l hs">${t.side === "BUY" ? '<span class="up">做多</span>' : '<span class="down">做空</span>'} ${t.lots}張</td>
           <td class="num">${t.entry_ts.slice(0,5)}<br><span class="mute">${t.entry}</span></td>
           <td class="num">${t.exit_ts.slice(0,5)}<br><span class="mute">${t.exit}</span></td>
           <td class="l">${esc(t.reason)}</td>
