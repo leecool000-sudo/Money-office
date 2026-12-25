@@ -289,7 +289,7 @@ function details(id, D){
     return [row("最新名單", esc(wl.for_day)), row("檔數", `${wl.count} 檔（自動 ${wl.auto}、自選 ${wl.extra}）`),
             row("行情日", esc(wl.data_date)), row("全市場掃描", wl.universe.toLocaleString("zh-TW")+" 檔")];
   }
-  if (id==="command") return [row("盤中模擬", esc("卡 "+(en.card||"A 量價轉折"))), row("影子紀錄","卡 B、D、S3、S3-2 等（收盤後補跑）"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
+  if (id==="command") return [row("盤中模擬", esc("卡 "+(en.card||"A 量價轉折"))), row("影子紀錄","卡 A、B、D、S3、S3-2 等"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
   if (id==="trader"){
     const op = (en.open||[]).map(p=>{const u=(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty;return row(`${esc(p.sym)} ${esc(p.side)} ${p.qty} 張`, `${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`, cls(u));});
     return [row("執行策略", esc("卡 "+(en.card||"A 量價轉折")+"（模擬）")), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
@@ -342,12 +342,12 @@ function setLighting(day){
   scene.fog.near = day ? 125 : 105; scene.fog.far = day ? 230 : 190;
   hemi.color.set(day ? "#fff1d7" : "#e8e0d0");
   hemi.groundColor.set(day ? "#687b82" : "#18232d");
-  hemi.intensity = day ? 1.45 : 0.95;
+  hemi.intensity = day ? 1.65 : 1.18;
   sun.color.set(day ? "#fff0d2" : "#f4d8a5");
   sun.intensity = day ? 2.0 : 1.15;
   warmFill.intensity = day ? 18 : 42;
   coolFill.intensity = day ? 34 : 24;
-  renderer.toneMappingExposure = day ? 1.22 : 1.12;
+  renderer.toneMappingExposure = day ? 1.38 : 1.22;
   cityWindowMats.forEach(mat => mat.color.set(day ? "#6f8791" : "#f3d58a"));
   interiorGlowMats.forEach(mat => { mat.opacity = day ? 0.08 : 0.25; });
   const b = document.getElementById("lightingToggle");
@@ -400,7 +400,7 @@ const walnutMat=new THREE.MeshStandardMaterial({color:"#d6b28b",map:walnutMap,me
 
 // 樓板與走道
 const floor = new THREE.Mesh(new THREE.CylinderGeometry(40,40,.72,96),new THREE.MeshStandardMaterial({color:"#9ba2a4",map:marbleMap,metalness:.32,roughness:.34}));floor.position.y=-.36;scene.add(floor);
-const floorInset=new THREE.Mesh(new THREE.CylinderGeometry(35.8,35.8,.035,96),new THREE.MeshBasicMaterial({color:"#39444a"}));floorInset.position.y=.02;scene.add(floorInset);
+const floorInset=new THREE.Mesh(new THREE.CylinderGeometry(35.8,35.8,.035,96),new THREE.MeshStandardMaterial({color:"#182b40",map:marbleMap,metalness:.55,roughness:.38}));floorInset.position.y=.02;scene.add(floorInset);
 const goldTrim=new THREE.Mesh(new THREE.TorusGeometry(38.8,.12,8,128),new THREE.MeshBasicMaterial({color:"#b8945a"}));goldTrim.rotation.x=Math.PI/2;goldTrim.position.y=.08;scene.add(goldTrim);
 const ring = new THREE.Mesh(new THREE.RingGeometry(10.5, 13, 72), new THREE.MeshBasicMaterial({color:"#9a7948"}));
 ring.rotation.x = -Math.PI/2; ring.position.y = 0.02; scene.add(ring);
@@ -574,9 +574,9 @@ TEAM.forEach((m, i) => {
   const a = i/TEAM.length*Math.PI*2 + Math.PI/6;
   const g = new THREE.Group(); g.position.set(Math.cos(a)*ROOM_R, 0, Math.sin(a)*ROOM_R); g.rotation.y = -a + Math.PI/2; scene.add(g);
   const fl = new THREE.Mesh(new THREE.BoxGeometry(13,0.25,10),new THREE.MeshStandardMaterial({color:m.desk,map:walnutMap,metalness:.10,roughness:.52})); fl.position.y=0.12; g.add(fl);
-  const rug = box(8, 0.05, 5.2, m.desk); rug.position.set(0, 0.27, 0.6); g.add(rug);
+  const rug = box(8, 0.05, 5.2, new THREE.Color(m.color).multiplyScalar(.48)); rug.position.set(0, 0.27, 0.6); g.add(rug);
   const glass = M("#9fd4ff", {transparent:true, opacity:.14});
-  const back = box(13, 3, 0.25, "#2b4852"); back.position.set(0, 1.5, 4.9); g.add(back);
+  const back = box(13, 3, 0.25, new THREE.Color(m.color).multiplyScalar(.35)); back.position.set(0, 1.5, 4.9); g.add(back);
   const neon = new THREE.Mesh(new THREE.BoxGeometry(13, 0.18, 0.3), new THREE.MeshBasicMaterial({color:m.color})); neon.position.set(0, 3.05, 4.9); g.add(neon);
   for (const sx of [-6.45, 6.45]){
     const w = box(0.2, 2.4, 10, "#9fd4ff", {transparent:true, opacity:.14}); w.position.set(sx, 1.2, 0); g.add(w);
@@ -662,6 +662,12 @@ TEAM.forEach((m, i) => {
   }
   const metalDeskEdge=box(5.05,.045,2.04,"#b9955e");
   metalDeskEdge.position.set(0,1.22,2.4);g.add(metalDeskEdge);
+
+  // Office 3.6: room accent frame and feature wall.
+  const luxWall=box(4.8,2.25,.08,"#101d30");luxWall.position.set(2.5,1.75,4.72);g.add(luxWall);
+  for(let j=0;j<5;j++){const luxBar=box(3.8-j*.38,.045,.05,m.color);luxBar.position.set(2.5,1.1+j*.3,4.65);g.add(luxBar);}
+  const luxFrame=box(12.6,.06,.09,m.color);luxFrame.position.set(0,3.22,-4.84);g.add(luxFrame);
+  const luxConsole=box(2.4,.12,1.2,"#423126");luxConsole.position.set(4.7,1,-1.7);g.add(luxConsole);
   // 房間特色
   if (m.id==="research"){ for (let k=0;k<3;k++){ const bk = box(0.5, 2.4, 2.2, ["#f08a5d","#3b4f5a","#cfd8d6"][k]); bk.position.set(-5.3, 1.3, 2.6-k*2.4); g.add(bk);} }
   if (m.id==="picker"){ const board = box(3.6, 2.2, 0.1, "#eef3f1"); board.position.set(-4.2, 2.1, 4.7); g.add(board); for (let k=0;k<6;k++){ const n = box(0.7,0.55,0.05, ["#f6c453","#ffb3a7","#9fd4ff"][k%3]); n.position.set(-5.4+(k%3)*1.15, 2.6-Math.floor(k/3)*0.85, 4.62); g.add(n);} }
@@ -671,7 +677,7 @@ TEAM.forEach((m, i) => {
   if (m.id==="review"){ const sofa = box(3.6, 0.9, 1.4, "#2f4d47"); sofa.position.set(-3.8, 0.7, -2.4); g.add(sofa); const plant = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 8), M("#2fb889")); plant.position.set(5, 1.6, -3.4); g.add(plant); }
   // 辦公室 2.1：家具與環境細節（書櫃、吊燈、盆栽、文件、地毯）
   // 木質桌面與金屬桌腳裝飾
-  const deskTop=box(5.12,.075,2.12,"#9b805d");deskTop.position.set(0,1.51,2.4);g.add(deskTop);
+  const deskTop=box(5.12,.075,2.12,"#4c3428");deskTop.position.set(0,1.51,2.4);g.add(deskTop);
   const deskEdge=box(5.18,.055,.07,"#c5a36b");deskEdge.position.set(0,1.47,3.47);g.add(deskEdge);
   // 桌面文件與筆筒
   const papers=box(.72,.035,.52,"#e6e0d4");papers.position.set(-1.72,1.57,2.42);g.add(papers);
@@ -690,7 +696,7 @@ TEAM.forEach((m, i) => {
   // 背牆的壁燈與金屬飾條
   for(const side of [-1,1]){const sconce=box(.18,.65,.12,"#b8945a");sconce.position.set(side*5.7,2.05,4.68);g.add(sconce);const glow=new THREE.Mesh(new THREE.PlaneGeometry(.42,.55),new THREE.MeshBasicMaterial({color:"#f4d8a5",transparent:true,opacity:.22}));glow.position.set(side*5.7,2.05,4.59);g.add(glow);}
   // 房名
-  const sign = label(m.room, m.title, m.color, 512, 130); sign.position.set(0, 5.2, 4.9); sign.scale.set(8.4, 2.13, 1); g.add(sign);
+  const sign = label(m.room, m.title, m.color, 512, 130); sign.position.set(0, 5.2, 4.9); sign.scale.set(7.0, 1.78, 1); g.add(sign);
   fl.userData.member = m.id; back.userData.member = m.id; pickables.push(fl, back);
   g.updateMatrixWorld(true);
   const seat = new THREE.Vector3(0, 0, 0.88); g.localToWorld(seat);   // 椅子中心前緣，工作時坐回座位
