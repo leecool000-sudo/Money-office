@@ -1,1 +1,1 @@
-window.OFFICE=window.OFFICE||{};window.OFFICE["report"]={"day": "2026-12-24", "trades": 14, "net": -37119, "win_rate": 0.35714285714285715, "month_net": -109190, "month_days": 10, "card": "A", "at": "2026-12-25T15:59:54"};
+window.OFFICE=window.OFFICE||{};window.OFFICE["report"]={"day": "2026-12-28", "trades": 4, "net": 14798, "win_rate": 0.75, "month_net": -94392, "month_days": 11, "card": "S3-4＋F", "at": "2026-12-28T13:31:29"};
