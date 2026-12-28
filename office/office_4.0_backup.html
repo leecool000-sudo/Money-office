@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>當沖團隊辦公室</title>
+<meta name="claude:search" content="一間 3D 等角視角的夜景交易辦公室，六位 Q 版成員各有自己的房間：盤前研究、選股、策略指揮、模擬交易、風控、檢討研發。成員依當沖系統的即時狀態走回座位工作、閒逛或停下來等人處理，中央大螢幕顯示盤勢階段、損益與額度。可點選成員或房間查看詳細狀態，也能拖動時間軸觀看示範的一天。">
+<style>
+/* Office 4.0 — 夜景圓形總部 */
+:root{color-scheme:dark;--bg:#070b16;--panel:#0e1730;--line:rgba(231,191,120,.34);--ink:#f6f3ec;--mute:#a9b6cb;--red:#ff4d55;--jade:#35d39a;--work:#e9c27a;--warn:#ffcf5c;--gold:#e9c27a;
+  --pill:linear-gradient(180deg,rgba(24,36,66,.93),rgba(8,14,32,.94));--goldfill:linear-gradient(180deg,#fff0c4 0%,#f3cd80 38%,#c98f35 100%);
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:#060a18;color:var(--ink);font:15px/1.5 var(--font);overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:999px;min-height:40px;padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #ffe2a3;outline-offset:2px}
+#stage{position:fixed;inset:0}#stage::after{content:"";position:absolute;inset:0 0 auto;height:150px;background:linear-gradient(180deg,rgba(4,7,20,.72),rgba(4,7,20,0));pointer-events:none}#stage canvas{display:block;cursor:grab}#stage canvas:active{cursor:grabbing}
+/* 上方列 */
+#hud{position:fixed;left:clamp(12px,2vw,34px);right:clamp(12px,1.6vw,26px);top:clamp(10px,1.6vh,18px);display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;pointer-events:none;z-index:5}
+#hud>*{pointer-events:auto}
+#hud h1{display:flex;align-items:center;gap:10px;margin:0 6px 0 0;font-size:clamp(20px,1.75vw,30px);line-height:1.1;font-weight:800;letter-spacing:.03em;white-space:nowrap}
+#hud h1 span{background:linear-gradient(180deg,#fff6da 8%,#f5d592 48%,#cf9640 92%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 6px rgba(0,0,0,.65))}
+#hud h1 svg{width:1.45em;height:1.45em;color:#f0c878;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
+.chip,.seg{display:inline-flex;align-items:center;gap:8px;background:var(--pill);border:1px solid var(--line);border-radius:999px;box-shadow:0 6px 20px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.09)}
+.chip{min-height:42px;padding:5px 18px;font-size:clamp(14px,1.08vw,18px);font-weight:600;white-space:nowrap}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--mute);box-shadow:0 0 9px rgba(255,255,255,.22)}
+#need.on{border-color:var(--warn);color:var(--warn)}#need.on .dot{background:var(--warn);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.seg{padding:0;gap:2px}
+.seg button{border:1px solid transparent;min-height:42px;padding:5px 18px;background:transparent;font-size:clamp(14px,1.08vw,18px);font-weight:600;white-space:nowrap;transition:background .18s}
+.seg button:hover{background:rgba(233,194,122,.14)}
+.seg button[aria-pressed=true]{background:var(--goldfill);color:#1c1406;font-weight:800;border-color:#ffedbd;box-shadow:0 0 18px rgba(244,196,104,.5),inset 0 1px rgba(255,255,255,.75)}
+#lightingToggle{color:#ffdf9d;border-color:rgba(243,205,128,.62);transition:background .18s}#lightingToggle:hover{background:linear-gradient(180deg,#33426b,#141d3a)}
+#demo{display:none;gap:14px;flex:none;padding:5px 20px}#demo.on{display:inline-flex}
+.brk{flex-basis:100%;height:0;pointer-events:none}
+#demo b{font-variant-numeric:tabular-nums}
+#demo input{--p:40%;-webkit-appearance:none;appearance:none;width:min(42vw,250px);height:26px;background:transparent;cursor:pointer;margin:0}
+#demo input::-webkit-slider-runnable-track{height:7px;border-radius:9px;background:linear-gradient(90deg,#f3b93c,#ffdf8d var(--p),#9db7e6 var(--p),#7f9bd0)}
+#demo input::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d6dae3);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
+#demo input::-moz-range-track{height:7px;border-radius:9px;background:linear-gradient(90deg,#f3b93c,#ffdf8d var(--p),#9db7e6 var(--p),#7f9bd0)}
+#demo input::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#f3f5f9;border:2px solid #fff}
+/* 右側狀態 */
+#roster{position:fixed;right:clamp(10px,.8vw,16px);top:clamp(112px,17.4vh,166px);width:clamp(226px,15.8vw,290px);padding:clamp(10px,1.7vh,20px) clamp(10px,.9vw,16px);display:grid;gap:clamp(0px,.9vh,12px);
+  background:linear-gradient(180deg,rgba(15,24,50,.9),rgba(6,11,26,.93));border:1.5px solid rgba(240,203,132,.75);border-radius:24px;box-shadow:0 0 26px rgba(235,180,90,.2),0 18px 50px rgba(0,0,0,.55),inset 0 1px rgba(255,255,255,.1);z-index:3}
+#roster::before{content:"TEAM STATUS / 即時狀態";display:block;color:#f2dcae;font-size:clamp(13px,.95vw,16px);font-weight:700;letter-spacing:.03em;padding:0 6px clamp(6px,1.1vh,12px);margin-bottom:2px;border-bottom:1px solid rgba(240,203,132,.5)}
+#roster button{display:grid;grid-template-columns:16px 1fr;gap:1px 10px;text-align:left;border:1px solid transparent;background:transparent;padding:clamp(4px,.9vh,10px) 5px;border-radius:14px;min-height:44px;font-size:clamp(15px,1.1vw,19px);transition:background .18s}
+#roster button:hover,#roster button[aria-pressed=true]{background:rgba(233,194,122,.13);border-color:rgba(233,194,122,.38)}
+#roster i{width:15px;height:15px;border-radius:50%;grid-row:span 2;margin-top:5px;box-shadow:0 0 14px 2px currentColor}
+#roster b{font-weight:800}#roster span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roster small{color:#c3cde0;font-size:clamp(13px,.95vw,16px);grid-column:2;overflow-wrap:anywhere}
+#roster .s-work small{color:#ffd98e}#roster .s-warn small{color:var(--warn);font-weight:700}
+/* 下方房間列 */
+#nav{position:fixed;left:0;right:0;margin:0 auto;width:max-content;bottom:clamp(10px,2.4vh,24px);display:flex;gap:10px;max-width:calc(100% - 24px);overflow-x:auto;scrollbar-width:none;padding:9px 12px;border-radius:999px;background:rgba(7,13,30,.82);border:1.5px solid rgba(240,203,132,.5);box-shadow:0 12px 40px rgba(0,0,0,.55),0 0 24px rgba(235,180,90,.12);z-index:3}
+#nav::-webkit-scrollbar{display:none}
+#nav button{display:inline-flex;align-items:center;gap:9px;flex:none;min-height:clamp(42px,6.2vh,56px);padding:5px clamp(14px,1.35vw,24px);background:var(--pill);border:1px solid rgba(150,175,225,.36);font-size:clamp(14px,1.12vw,19px);font-weight:700;transition:border-color .18s,box-shadow .18s}
+#nav svg{width:1.55em;height:1.55em;color:#f3cd80;flex:none}
+#nav button:hover{border-color:#f0cb84}
+#nav button[aria-pressed=true]{border-color:#ffdc93;box-shadow:0 0 18px rgba(246,196,96,.55),inset 0 0 16px rgba(246,196,96,.24);color:#fff0cd}
+/* 詳細資料 */
+#card{position:fixed;left:clamp(10px,1.6vw,26px);bottom:clamp(84px,13vh,122px);width:min(350px,calc(100% - 24px));max-height:calc(100vh - 230px);overflow:auto;background:linear-gradient(180deg,rgba(15,24,50,.95),rgba(6,11,26,.96));border:1.5px solid rgba(240,203,132,.7);border-radius:20px;box-shadow:0 18px 50px rgba(0,0,0,.6);padding:16px 18px;display:none;z-index:4}
+#card.on{display:block}
+#card h2{font-size:20px;margin:0 0 2px;color:#ffe3aa}#card .who{color:var(--mute);font-size:14px;margin-bottom:8px}
+#card .st{font-weight:700;margin-bottom:8px}#card .st.work{color:#ffd98e}#card .st.warn{color:var(--warn)}#card .st.idle{color:var(--mute)}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0;font-size:14px}#card dt{color:var(--mute)}#card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#card .up{color:var(--red)}#card .down{color:var(--jade)}#card .x{position:absolute;right:8px;top:8px;border:0;background:transparent;font-size:20px;width:40px;padding:0}#card p{margin:10px 0 0;font-size:13px;color:var(--mute)}#card p button{color:#ffe3aa;font-size:14px}
+#viewHint{position:fixed;left:50%;bottom:clamp(76px,12vh,112px);transform:translateX(-50%);z-index:2;padding:5px 14px;border-radius:999px;background:rgba(8,14,32,.72);color:#e6d3a8;font-size:12px;pointer-events:none;white-space:nowrap;transition:opacity 1s}#viewHint.off{opacity:0}
+/* 分頁 */
+#calView,#listView,#poolView{position:fixed;left:0;right:0;bottom:0;top:64px;display:none;background:var(--bg);border-top:1px solid var(--line);z-index:4}
+#calView iframe,#listView iframe,#poolView iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+body.v-cal #calView,body.v-list #listView,body.v-pool #poolView{display:block}
+body.cal #stage{visibility:hidden}
+body.cal #roster,body.cal #nav,body.cal #card,body.cal #demo,body.cal #viewHint,body.cal .brk{display:none!important}
+@media(max-width:1500px){#hud{gap:9px 10px}.chip,.seg button{padding-left:13px;padding-right:13px}.chip,.seg button{min-height:38px}}
+@media(max-width:1180px){#hud h1{font-size:19px}.chip,.seg button{padding-left:10px;padding-right:10px;font-size:13px}#hud{gap:8px}#roster{top:118px}}
+@media(max-height:660px){#roster small{line-height:1.3}#roster button{line-height:1.35;min-height:40px}}
+@media(max-width:760px){
+  #hud{gap:6px;top:8px;left:8px;right:8px}#hud h1{width:100%;font-size:19px}
+  .chip{min-height:32px;padding:3px 10px;font-size:12px;gap:6px}.dot{width:8px;height:8px}
+  .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.seg::-webkit-scrollbar{display:none}.seg button{min-height:38px;padding:3px 10px;font-size:13px}
+  #roster,.brk{display:none}#nav{left:8px;right:8px;width:auto;max-width:none;bottom:8px;gap:6px;padding:6px;border-radius:26px}#nav button{min-height:44px;padding:4px 12px;font-size:13px;gap:6px}
+  #card{left:8px;bottom:76px;width:calc(100% - 16px);max-height:46vh}#viewHint{bottom:74px;font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="3D 辦公室，可點選成員或房間"></div>
+<header id="hud">
+  <h1><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3v18H22"/><path fill="currentColor" d="M5.5 14h2.600v4.500H5.500zM10 11.500h2.600v7H10zM14.5 12.500h2.600v6h-2.600zM19 8h2.400v10.500H19z"/><path d="m5 10.5 5-4.5 4 3L20.5 2.500M16.5 2.500h4v4"/></svg><span>當沖團隊辦公室</span></h1>
+  <span class="chip" id="phase"><span class="dot"></span><b id="phaseTxt">—</b><span id="clock"></span></span>
+  <span class="chip" id="src"><span class="dot"></span><span id="srcTxt">讀取中</span></span>
+  <span class="chip" id="need"><span class="dot"></span>需要你 <b id="needN">0</b></span>
+  <span class="seg" role="group" aria-label="切換畫面"><button data-view="office" aria-pressed="true">🏢 辦公室</button><button data-view="cal" aria-pressed="false">📅 交易月曆</button><button data-view="list" aria-pressed="false">📋 選股名單</button><button data-view="pool" aria-pressed="false">🃏 策略池</button></span>
+  <button class="chip" id="lightingToggle" type="button" aria-pressed="false" title="切換日間／夜間場景">☀️ 日間場景</button>
+  <span class="brk"></span>
+  <span class="chip" id="demo"><label for="demoT">示範時間</label><input id="demoT" type="range" min="420" max="930" step="1" value="632"><b id="demoTxt"></b></span>
+</header>
+<aside id="roster" aria-label="成員狀態"></aside>
+<nav id="nav" aria-label="房間"></nav>
+<section id="calView" aria-label="交易月曆"></section>
+<section id="listView" aria-label="選股名單"></section>
+<section id="poolView" aria-label="策略池"></section>
+<section id="card" aria-live="polite"><button class="x" id="cardX" aria-label="關閉">×</button><div id="cardBody"></div></section>
+<div id="viewHint" aria-hidden="true">拖曳旋轉視角　・　滾輪縮放　・　Shift＋拖曳平移</div>
+
+<script src="./libs/three.min.js"></script>
+<script>
+{
+/* ---------------- 團隊與房間 ---------------- */
+const TEAM = [
+  {id:"research", room:"研究室", title:"盤前研究員", name:"曉晨", color:"#f08a5d", desk:"#3b4f5a"},
+  {id:"picker",   room:"選股室", title:"選股員",     name:"秋實", color:"#f6c453", desk:"#44505a"},
+  {id:"command",  room:"指揮室", title:"策略指揮",   name:"定遠", color:"#8ec5ff", desk:"#3c4a63"},
+  {id:"trader",   room:"交易室", title:"模擬交易員", name:"疾風", color:"#e5484d", desk:"#4a3b46"},
+  {id:"risk",     room:"風控室", title:"風控官",     name:"守一", color:"#ff9f1c", desk:"#4d4636"},
+  {id:"review",   room:"檢討室", title:"檢討與研發", name:"明鏡", color:"#2fb889", desk:"#2f4d47"},
+];
+const QUOTA_DEFAULT = 2000000, LOSS_LIMIT = 40000;
+
+/* ---------------- 讀本機狀態檔（每 3 秒） ---------------- */
+window.OFFICE = window.OFFICE || {};
+const FILES = ["supervisor","feed","engine","report","watchlist","picker"];
+function loadOnce(){
+  for (const f of FILES){
+    const s = document.createElement("script");
+    s.src = "../data/office/" + f + ".js?t=" + Date.now();
+    s.onload = s.onerror = () => s.remove();
+    document.head.appendChild(s);
+  }
+}
+loadOnce(); setInterval(loadOnce, 3000);
+
+function liveData(){
+  const O = window.OFFICE, now = Date.now();
+  const fresh = k => O[k] && O[k].at && (now - new Date(O[k].at).getTime()) < 15*60*1000;
+  return FILES.some(fresh) ? O : null;
+}
+
+/* ---------------- 時間與階段 ---------------- */
+function phaseOf(min, dow){
+  if (dow === 0 || dow === 6) return {k:"closed", t:"休市"};
+  if (min < 450) return {k:"wait", t:"待命"};
+  if (min < 540) return {k:"pre", t:"盤前"};
+  if (min < 810) return {k:"open", t:"盤中"};
+  if (min < 900) return {k:"post", t:"盤後"};
+  return {k:"done", t:"收工"};
+}
+const hhmm = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const money = v => (v>0?"+":"") + Math.round(v).toLocaleString("zh-TW");
+
+/* ---------------- 示範資料：依時間合成一天 ---------------- */
+function demoData(min){
+  const t = Math.max(0, Math.min(1, (min-545)/(805-545)));
+  const trades = min < 545 ? 0 : Math.round(14*t);
+  const net = min < 545 ? 0 : Math.round(9200*Math.sin(t*5.2) - 3200*t + 5600*t*t);
+  const quota = Math.min(1980000, trades*96000);
+  const opens = (min>=545 && min<805) ? [
+    {sym:"2471", side:"多", qty:1, avg:76.2, last:76.2+0.4*Math.sin(min/7)},
+    {sym:"1802", side:"空", qty:1, avg:60.1, last:60.1-0.3*Math.cos(min/9)},
+    ...(t>0.45?[{sym:"6770", side:"多", qty:1, avg:47.3, last:47.3+0.2*Math.sin(min/5)}]:[])
+  ] : [];
+  return {
+    demo:true,
+    supervisor:{phase: min<530?"start": min<=815?"running":"done", message:""},
+    feed:{connected: !(min>=661 && min<664), ready:true, symbols:38, seconds_since_tick: (min>=661&&min<664)?150:2, reconnects: min>=664?1:0, ticks: Math.max(0,(min-540)*310)},
+    engine:{trades, net, quota_used:quota, quota:QUOTA_DEFAULT, open:opens, halted:false, rejected: Math.round(6*t),
+            recent: trades? [{sym:"2471", side:"多", entry:75.8, exit:76.9, why:"停利", pnl:860},{sym:"1802", side:"空", entry:60.4, exit:60.7, why:"假突破出場", pnl:-520}]:[]},
+    report: min>=815 ? {day:"示範日", net, trades, win_rate:.43, month_net: net+12800, month_days:6} : null
+  };
+}
+
+/* ---------------- 每位成員的狀態 ---------------- */
+function statusAll(min, dow, D){
+  const ph = phaseOf(min, dow).k, sup = D.supervisor||{}, fd = D.feed||{}, en = D.engine||{}, rp = D.report;
+  const S = {};
+  const idle = (txt) => ({s:"idle", txt});
+  const stale = fd.seconds_since_tick > 120 || fd.connected === false;
+  const blocked = sup.phase === "login_blocked" || sup.phase === "failed";
+  const quota = en.quota || QUOTA_DEFAULT, used = en.quota_used || 0;
+
+  S.research = ph==="pre" ? {s:"work", txt:"整理隔夜盤勢"} : idle(ph==="open"?"盯大盤":"待命");
+  const wls = ((D.watchlist||{}).lists||[]).slice().sort((a,b)=>b.for_day.localeCompare(a.for_day)), wl = wls[0];
+  const pk = D.picker||{};
+  S.picker = pk.phase==="working" ? {s:"work", txt:"收盤後選股中"}
+           : ph==="pre" ? {s:"work", txt:`觀察名單 ${fd.symbols||(wl&&wl.count)||"—"} 檔`}
+           : wl ? idle(`${wl.for_day.slice(5).replace("-","/")} 名單 ${wl.count} 檔`)
+           : idle(fd.symbols?`名單 ${fd.symbols} 檔`:"待命");
+  S.command = blocked ? {s:"warn", txt: sup.phase==="login_blocked"?"群益登入被拒":"程式停止"}
+            : (sup.phase==="running"||sup.phase==="start") && (ph==="pre"||ph==="open") ? {s:"work", txt:`卡 ${en.card||"A 量價轉折"} 運作中`}
+            : sup.phase==="restarting" ? {s:"warn", txt:"程式重啟中"} : idle("待命");
+  S.trader = ph==="open" && sup.phase!=="done" ? (stale ? {s:"warn", txt:"行情中斷"} : {s:"work", txt:`${en.card||"卡A"}・持倉 ${(en.open||[]).length} 檔・今日 ${en.trades||0} 筆`}) : idle(en.trades?`${en.card||"卡A"}・今日 ${en.trades} 筆`:"待命");
+  const lossWarn = (en.net||0) <= -0.75*LOSS_LIMIT, quotaWarn = used >= 0.9*quota;
+  S.risk = en.halted ? {s:"warn", txt:"已停機："+(en.halt_reason||"")}
+         : ph==="open" && (lossWarn||quotaWarn) ? {s:"warn", txt: lossWarn?"接近單日虧損上限":"額度快用完"}
+         : ph==="open" ? {s:"work", txt:`額度 ${Math.round(used/10000)}/${Math.round(quota/10000)} 萬`} : idle("待命");
+  S.review = ph==="post" ? {s:"work", txt: rp?`日報完成 ${money(rp.net)}`:"整理今日交易"}
+           : ph==="closed" ? {s:"work", txt:"週末研發"} : idle(rp?`今日 ${money(rp.net)}`:"待命");
+  return S;
+}
+
+function details(id, D){
+  const fd = D.feed||{}, en = D.engine||{}, rp = D.report, sup = D.supervisor||{};
+  const quota = en.quota || QUOTA_DEFAULT;
+  const cls = v => v>0?"up":v<0?"down":"";
+  const row = (k, v, c="") => `<dt>${k}</dt><dd class="${c}">${v}</dd>`;
+  if (id==="research") return [row("工作時段","07:30–08:15"), row("負責","隔夜美股、台指期夜盤、新聞")];
+  if (id==="picker"){
+    const wls = ((D.watchlist||{}).lists||[]).slice().sort((a,b)=>b.for_day.localeCompare(a.for_day)), wl = wls[0];
+    if (!wl) return [row("觀察名單", (fd.symbols||"—")+" 檔"), row("來源","data/watchlist.txt"), row("下次選股","收盤後約 13:40")];
+    return [row("最新名單", esc(wl.for_day)), row("檔數", `${wl.count} 檔（自動 ${wl.auto}、自選 ${wl.extra}）`),
+            row("行情日", esc(wl.data_date)), row("全市場掃描", wl.universe.toLocaleString("zh-TW")+" 檔")];
+  }
+  if (id==="command") return [row("盤中模擬", esc("卡 "+(en.card||"A 量價轉折"))), row("影子紀錄","卡 A、B、D、S3、S3-2 等"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
+  if (id==="trader"){
+    const op = (en.open||[]).map(p=>{const u=(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty;return row(`${esc(p.sym)} ${esc(p.side)} ${p.qty} 張`, `${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`, cls(u));});
+    return [row("執行策略", esc("卡 "+(en.card||"A 量價轉折")+"（模擬）")), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
+  }
+  if (id==="risk") return [row("今日額度", `${Math.round((en.quota_used||0)).toLocaleString("zh-TW")} / ${quota.toLocaleString("zh-TW")}`),
+    row("單日虧損上限", "−"+LOSS_LIMIT.toLocaleString("zh-TW")), row("今日損益", money(en.net||0), cls(en.net||0)),
+    row("被風控擋下", (en.rejected||0)+" 次"), row("停機", en.halted?"是":"否")];
+  if (id==="review") return rp ? [row("日期", esc(rp.day)), row(esc("卡 "+(rp.card||"A")+" 今日損益"), money(rp.net), cls(rp.net)), row(esc("卡 "+(rp.card||"A")+" 交易"), rp.trades+" 筆"),
+    row("勝率", Math.round((rp.win_rate||0)*100)+"%"), row(`盤中模擬本月（${rp.month_days} 天）`, money(rp.month_net), cls(rp.month_net))]
+    : [row("今日日報","收盤後產生")];
+  return [];
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ================= 3D 場景（Office 4.0：夜景圓形總部） ================= */
+const stage = document.getElementById("stage");
+const coarse = matchMedia("(pointer:coarse)").matches || Math.min(innerWidth, innerHeight) < 600;
+const HDR = !!document.createElement("canvas").getContext("webgl2");
+const renderer = new THREE.WebGLRenderer({antialias:!HDR, powerPreference:"high-performance"});
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.shadowMap.autoUpdate = false;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), overlay = new THREE.Scene();
+const FOV = 30, cam = new THREE.PerspectiveCamera(FOV, 1, 12, 1600); cam.layers.enable(1);
+const target = new THREE.Vector3(), camGoal = new THREE.Vector3();
+let zoom = 1, zoomGoal = 1, baseDist = 190;
+const lin = (hex, k=1) => new THREE.Color(hex).convertSRGBToLinear().multiplyScalar(k);
+const T3 = THREE, V3 = (x,y,z) => new THREE.Vector3(x,y,z);
+let seedN = 7; const rnd = () => { seedN = (seedN*16807)%2147483647; return seedN/2147483647; };
+
+/* ---------- 合併繪製：同材質的靜態物件合成一個網格，減少繪圖次數 ---------- */
+function mergeGeo(parts){
+  let nv = 0, ni = 0;
+  for (const p of parts){ nv += p.geo.attributes.position.count; ni += p.geo.index ? p.geo.index.count : p.geo.attributes.position.count; }
+  const P = new Float32Array(nv*3), N = new Float32Array(nv*3), C = new Float32Array(nv*3), U = new Float32Array(nv*2), I = new Uint32Array(ni);
+  let v = 0, k = 0; const a = V3(0,0,0), nm = new THREE.Matrix3();
+  for (const p of parts){
+    const g = p.geo, pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv, col = g.attributes.color, c = p.color;
+    nm.getNormalMatrix(p.m);
+    for (let i=0;i<pos.count;i++){
+      a.fromBufferAttribute(pos,i).applyMatrix4(p.m); P[(v+i)*3]=a.x; P[(v+i)*3+1]=a.y; P[(v+i)*3+2]=a.z;
+      a.fromBufferAttribute(nor,i).applyMatrix3(nm).normalize(); N[(v+i)*3]=a.x; N[(v+i)*3+1]=a.y; N[(v+i)*3+2]=a.z;
+      if (c){ C[(v+i)*3]=c.r; C[(v+i)*3+1]=c.g; C[(v+i)*3+2]=c.b; }
+      else if (col){ C[(v+i)*3]=col.getX(i); C[(v+i)*3+1]=col.getY(i); C[(v+i)*3+2]=col.getZ(i); }
+      if (uv){ let ux=uv.getX(i), uy=uv.getY(i); if (p.uv){ ux=p.uv[0]+ux*p.uv[2]; uy=p.uv[1]+uy*p.uv[3]; } U[(v+i)*2]=ux; U[(v+i)*2+1]=uy; }
+    }
+    if (g.index) for (let i=0;i<g.index.count;i++) I[k++] = g.index.getX(i)+v; else for (let i=0;i<pos.count;i++) I[k++] = i+v;
+    v += pos.count;
+  }
+  const o = new THREE.BufferGeometry();
+  o.setAttribute("position", new THREE.BufferAttribute(P,3)); o.setAttribute("normal", new THREE.BufferAttribute(N,3));
+  o.setAttribute("color", new THREE.BufferAttribute(C,3)); o.setAttribute("uv", new THREE.BufferAttribute(U,2)); o.setIndex(new THREE.BufferAttribute(I,1));
+  return o;
+}
+const G = {
+  box: new THREE.BoxGeometry(1,1,1), plane: new THREE.PlaneGeometry(1,1), cyl: new THREE.CylinderGeometry(1,1,1,20),
+  cone: new THREE.CylinderGeometry(.72,1,1,18), sph: new THREE.SphereGeometry(1,20,14), cyl8: new THREE.CylinderGeometry(1,1,1,8)
+};
+const mat4 = (x,y,z,sx=1,sy=1,sz=1,rx=0,ry=0,rz=0) => new THREE.Matrix4().compose(V3(x,y,z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)), V3(sx,sy,sz));
+const batches = {}; let cur = new THREE.Matrix4();
+function put(key, geo, m, color, uv){ (batches[key] = batches[key] || []).push({geo, m: cur.clone().multiply(m), color: typeof color === "string" ? lin(color) : color, uv}); }
+const bx = (key,x,y,z,w,h,d,c,ry=0,rx=0,rz=0) => put(key, G.box, mat4(x,y,z,w,h,d,rx,ry,rz), c);
+const cy = (key,x,y,z,r,h,c,g=G.cyl) => put(key, g, mat4(x,y,z,r,h,r), c);
+
+/* ---------- 貼圖 ---------- */
+function canvasTex(w, h){ const c = document.createElement("canvas"); c.width=w; c.height=h; const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return {c, x:c.getContext("2d"), t}; }
+function marble(base, vein, gold){
+  const s = canvasTex(1024,1024), x = s.x; x.fillStyle = base; x.fillRect(0,0,1024,1024);
+  for (let i=0;i<150;i++){ const px=rnd()*1024, py=rnd()*1024, r=60+rnd()*200, g=x.createRadialGradient(px,py,0,px,py,r), l=rnd()>.5; g.addColorStop(0,l?"rgba(126,130,150,.075)":"rgba(0,0,8,.12)"); g.addColorStop(1,"rgba(0,0,0,0)"); x.fillStyle=g; x.fillRect(0,0,1024,1024); }
+  const crack = (px,py,a,len,w,al,dep) => {
+    for (let i=0;i<len;i++){ const nx=px+Math.cos(a)*13, ny=py+Math.sin(a)*13;
+      x.globalAlpha = al*(.45+rnd()*.55); x.lineWidth = w*(.5+rnd()*.9);
+      for (const ox of [-1024,0,1024]) for (const oy of [-1024,0,1024]){ if (nx+ox<-20||nx+ox>1044||ny+oy<-20||ny+oy>1044) continue; x.beginPath(); x.moveTo(px+ox,py+oy); x.lineTo(nx+ox,ny+oy); x.stroke(); }
+      px=nx; py=ny; a += (rnd()-.5)*.62; if (dep && rnd()<.085) crack(px,py,a+(rnd()>.5?1:-1)*(.5+rnd()*.7),Math.floor(len*.45),w*.6,al*.75,dep-1); }
+  };
+  x.strokeStyle = vein; for (let i=0;i<15;i++) crack(rnd()*1024,rnd()*1024,rnd()*6.28,34+rnd()*44,1.7,.62,2);
+  x.strokeStyle = gold; for (let i=0;i<4;i++) crack(rnd()*1024,rnd()*1024,rnd()*6.28,40,1.3,.4,1);
+  x.globalAlpha = 1; s.t.wrapS = s.t.wrapT = THREE.RepeatWrapping; return s.t;
+}
+function glowTex(){ const s = canvasTex(128,128), g = s.x.createRadialGradient(64,64,0,64,64,64); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.35,"rgba(255,255,255,.42)"); g.addColorStop(.7,"rgba(255,255,255,.1)"); g.addColorStop(1,"rgba(255,255,255,0)"); s.x.fillStyle=g; s.x.fillRect(0,0,128,128); return s.t; }
+const GLOW = glowTex();
+// 桌上螢幕用的裝飾畫面（沒有數字，不代表真實行情）
+const monAtlas = (() => {
+  const s = canvasTex(1024,512), x = s.x;
+  for (let i=0;i<8;i++){ const ox=(i%4)*256, oy=Math.floor(i/4)*256; x.save(); x.beginPath(); x.rect(ox,oy,256,256); x.clip(); x.translate(ox,oy);
+    const g=x.createLinearGradient(0,0,0,256); g.addColorStop(0,i%4===2?"#0d2c5e":"#071a3a"); g.addColorStop(1,"#04102a"); x.fillStyle=g; x.fillRect(0,0,256,256);
+    x.strokeStyle="rgba(110,170,255,.18)"; x.lineWidth=2; for(let k=1;k<5;k++){ x.beginPath(); x.moveTo(0,k*51); x.lineTo(256,k*51); x.stroke(); }
+    if (i%4===0){ let p=140; for(let k=0;k<18;k++){ const o=p; p=Math.max(50,Math.min(205,p+(rnd()-.53)*44)); const up=p<o; x.fillStyle=x.strokeStyle=up?"#ff5a62":"#3ddc97"; x.lineWidth=2; x.beginPath(); x.moveTo(k*14+8,Math.min(o,p)-12); x.lineTo(k*14+8,Math.max(o,p)+12); x.stroke(); x.fillRect(k*14+4,Math.min(o,p),9,Math.abs(p-o)+3); } }
+    else if (i%4===1){ for (const [c,b] of [["#58b6ff",120],["#ffcf6b",165]]){ x.strokeStyle=c; x.lineWidth=5; x.beginPath(); let y=b; for(let k=0;k<=16;k++){ y=Math.max(30,Math.min(225,y+(rnd()-.55)*36)); k?x.lineTo(k*16,y):x.moveTo(0,y); } x.stroke(); } }
+    else if (i%4===2){ for(let k=0;k<11;k++){ x.fillStyle=k%2?"#8fd0ff":"#4b8fe0"; x.fillRect(14,14+k*22,50+rnd()*50,9); x.fillStyle=k<5?"#ff6a70":"#46dca0"; x.fillRect(150,14+k*22,24+rnd()*74,9); } }
+    else { for(let k=0;k<11;k++){ const h=30+rnd()*150; x.fillStyle=k%3?"#3f9bff":"#7fd0ff"; x.fillRect(12+k*22,236-h,14,h); } }
+    x.restore(); }
+  s.t.needsUpdate = true; return s.t;
+})();
+
+/* ---------- 環境反射（金屬、玻璃的亮部） ---------- */
+function makeEnv(day){
+  const s = new THREE.Scene(), add = (x,y,z,w,h,d,c,k) => { const m = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({color:lin(c,k)})); m.position.set(x,y,z); m.scale.set(w,h,d); s.add(m); };
+  s.add(new THREE.Mesh(new THREE.SphereGeometry(60,24,16), new THREE.MeshBasicMaterial({color: day?lin("#a9c4dc",.9):lin("#22335f",.55), side:THREE.BackSide})));
+  add(0,30,0,26,1,26, day?"#ffffff":"#ffe3b8", day?5:4.2);
+  for (let i=0;i<8;i++){ const a=i/8*6.283; add(Math.cos(a)*34,6+(i%3)*6,Math.sin(a)*34,5,16,5, i%2?"#ffc678":(day?"#e8f2ff":"#4f8dff"), day?2.4:3.2); }
+  add(0,-30,0,60,1,60,"#1a1410",.6);
+  const pm = new THREE.PMREMGenerator(renderer), t = pm.fromScene(s,.03).texture; pm.dispose(); return t;
+}
+const ENV = {night: makeEnv(false), day: null};
+scene.environment = ENV.night;
+
+/* ---------- 材質 ---------- */
+const VC = {vertexColors:true};
+const MAT = {
+  matte: new THREE.MeshStandardMaterial({...VC, roughness:.72, metalness:.02, envMapIntensity:.55}),
+  gloss: new THREE.MeshStandardMaterial({...VC, roughness:.26, metalness:.1, envMapIntensity:.85}),
+  gold:  new THREE.MeshStandardMaterial({...VC, emissive:lin("#ffbe6e",.07), roughness:.3, metalness:1, envMapIntensity:1.5}),
+  glass: new THREE.MeshStandardMaterial({...VC, roughness:.06, metalness:.4, transparent:true, opacity:.17, envMapIntensity:1.5, depthWrite:false, side:THREE.DoubleSide}),
+  glow:  new THREE.MeshBasicMaterial({...VC}),
+  mon:   new THREE.MeshBasicMaterial({map:monAtlas, color:new THREE.Color(1.75,1.75,1.75)}),
+  halo:  new THREE.MeshBasicMaterial({...VC, map:GLOW, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending})
+};
+const GOLD = lin("#f3d08c"), GOLD_D = lin("#cfa463"), WARM = lin("#ffb457",1.8), WARM2 = lin("#ffd9a0",1.4);
+
+/* ---------- 燈光 ---------- */
+const hemi = new THREE.HemisphereLight("#9db7ff", "#2a2030", .55); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#ffe9cc", 1.0); sun.position.set(-34,72,30); sun.castShadow = true;
+sun.shadow.mapSize.set(coarse?1024:2048, coarse?1024:2048); Object.assign(sun.shadow.camera, {left:-46,right:46,top:46,bottom:-46,near:10,far:170}); sun.shadow.bias=-.0006; sun.shadow.normalBias=.05; sun.shadow.radius=3; scene.add(sun);
+const cubeLight = new THREE.PointLight("#3f8dff", 2.6, 26, 1.6); cubeLight.position.set(0,2.2,9.5); scene.add(cubeLight);
+
+/* ---------- 天空 ---------- */
+const skyU = {uDay:{value:0}};
+const sky = new THREE.Mesh(new THREE.SphereGeometry(1200,24,16), new THREE.ShaderMaterial({side:THREE.BackSide, depthWrite:false, uniforms:skyU,
+  vertexShader:"varying vec3 p; void main(){ p=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+  fragmentShader:`varying vec3 p; uniform float uDay; void main(){ float h=clamp(p.y*1.6+.12,0.,1.);
+    vec3 n=mix(vec3(.05,.075,.24),vec3(.004,.007,.03),pow(h,.6)); vec3 d=mix(vec3(.62,.76,.9),vec3(.16,.36,.7),pow(h,.7));
+    gl_FragColor=vec4(mix(n,d,uDay),1.);
+    #include <encodings_fragment>
+  }`}));
+sky.renderOrder = 5; scene.add(sky);
+
+/* ---------- 城市：一次繪製數百棟，窗戶由著色器產生 ---------- */
+const cityU = {uDay:skyU.uDay, uCut:{value:100}, uT:{value:0}};
+const GROUND = -210;
+{
+  const S = [], A = [], B = [];
+  const add = (x,z,w,d,top,style,led) => { S.push([x,z,w,d,top]); A.push(Math.floor(rnd()*997), style, led, rnd()); };
+  for (let gx=-11; gx<=11; gx++) for (let gz=-11; gz<=11; gz++){
+    const cx=gx*46+(rnd()-.5)*7, cz=gz*46+(rnd()-.5)*7, r=Math.hypot(cx,cz);
+    if (r<74 || r>500) continue;
+    const near = r<185, top = near ? -128+Math.pow(rnd(),.8)*108 : -92+Math.pow(rnd(),1.4)*150;
+    const w=21+rnd()*13, d=21+rnd()*13, style=Math.floor(rnd()*5), led=rnd()<.4?1:0;
+    add(cx,cz,w,d,top,style,led);
+    if (rnd()<.55) add(cx+(rnd()-.5)*3,cz+(rnd()-.5)*3,w*.62,d*.62,top+7+rnd()*15 > -8 && near ? Math.min(-9,top+12) : top+7+rnd()*15,style,led);
+    if (rnd()<.35) add(cx+(rnd()>.5?1:-1)*w*.6,cz+4,w*.55,d*.8,top-26-rnd()*34,(style+2)%5,0);
+  }
+  const ord = S.map((s,i)=>i).sort((a,b)=>S[b][1]-S[a][1]), S2 = ord.map(i=>S[i]), A2 = ord.flatMap(i=>A.slice(i*4,i*4+4));   // 由近到遠畫，被擋住的樓不重複計算
+  S.length = 0; S.push(...S2); A.length = 0; A.push(...A2);
+  const g = new THREE.BoxGeometry(1,1,1), n = S.length, sz = new Float32Array(n*3);
+  const m = new THREE.InstancedMesh(g, null, n);
+  S.forEach(([x,z,w,d,top],i) => { const h = top-GROUND; m.setMatrixAt(i, mat4(x,GROUND+h/2,z,w,h,d)); sz.set([w,h,d], i*3); });
+  g.setAttribute("aS", new THREE.InstancedBufferAttribute(sz,3)); g.setAttribute("aA", new THREE.InstancedBufferAttribute(new Float32Array(A),4));
+  m.material = new THREE.ShaderMaterial({uniforms:cityU, extensions:{derivatives:true},
+    vertexShader:`attribute vec3 aS; attribute vec4 aA; uniform float uCut; varying vec3 vW,vN,vL; varying vec3 vS; varying vec4 vA; varying float vD;
+      void main(){ vS=aS; vA=aA; vN=normal; vL=position*aS; vec4 w=instanceMatrix*vec4(position,1.); vW=w.xyz; vec4 mv=viewMatrix*w; vD=-mv.z; gl_Position=projectionMatrix*mv;
+        vec4 c=viewMatrix*(instanceMatrix*vec4(0.,.5,0.,1.)); if((instanceMatrix*vec4(0.,.5,0.,1.)).y>-7. && -c.z<uCut) gl_Position=vec4(0.,0.,-2.,1.); }`,
+    fragmentShader:`varying vec3 vW,vN,vL,vS; varying vec4 vA; varying float vD; uniform float uDay,uCut,uT;
+      float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.); }
+      void main(){
+        vec3 col; float top=vS.y*.5-vL.y; vec3 fn=floor(vN+.5); float s=floor(vA.x+.5), st=floor(vA.y+.5)+.5, day=uDay;
+        vec3 haze=mix(vec3(.022,.040,.155),vec3(.46,.62,.84),day);
+        if (vN.y>.5){
+          vec2 e=vS.xz*.5-abs(vL.xz); float edge=min(e.x,e.y); float n=h2(floor(vL.xz/3.)+mod(s,83.));
+          col=mix(vec3(.010,.013,.028)+.012*n, vec3(.30,.33,.36)+.08*n, day);
+          vec3 ec=vA.z>.5?vec3(.18,.42,1.5):vec3(1.1,.62,.22); col+=ec*(1.-smoothstep(.25,.75,edge))*(1.-day)*(vA.w>.5?.5:.06);
+          float rg=min(e.x,e.y); col+=(vA.z>.5?vec3(.10,.30,1.1):vec3(.9,.5,.18))*(1.-smoothstep(.12,.4,abs(rg-4.2)))*(1.-day)*step(.5,fract(s*.61))*.45;
+          vec2 bq=abs(fract(vL.xz/7.+.5)-.5); float unit=step(max(bq.x,bq.y*1.4),.30)*step(5.,rg)*step(.45,h2(floor(vL.xz/7.+.5)+mod(s,89.))); col+=unit*mix(vec3(.030,.036,.060),vec3(.14),day); col+=unit*vec3(.7,.28,.10)*step(.86,h2(floor(vL.xz/7.+.5)*1.7+mod(s,89.)))*(1.-day)*(1.-smoothstep(.0,.12,max(bq.x,bq.y)));
+          vec2 hv=floor(vL.xz/2.4); if(h2(hv+mod(s*3.,97.))>.985) col+=vec3(.9,.6,.3)*(1.-day);
+        } else {
+          float u=abs(vN.x)>.5?vL.z:vL.x, wid=abs(vN.x)>.5?vS.z:vS.x; float shade=abs(vN.x)>.5?.72:1.; float sd=floor(mod(s*3.,211.)+(fn.x+fn.z*2.)*13.+60.);
+          vec2 cs = st<1.?vec2(.95,1.45): st<2.?vec2(1.5,1.3): st<3.?vec2(.75,1.8): st<4.?vec2(1.9,1.45): vec2(1.15,1.35);
+          vec2 q=vec2(u+60.,top)/cs, id=floor(q), f=fract(q), w=fwidth(q); float far=smoothstep(.24,.72,max(w.x,w.y));
+          vec2 mg = st<2.?vec2(.16,.24): st<3.?vec2(.26,.12): vec2(.08,.30);
+          vec2 a=smoothstep(mg-w,mg+w,f)*(1.-smoothstep(1.-mg-w,1.-mg+w,f)); float win=mix(a.x*a.y,.42,far);
+          float dens=.20+.34*fract(s*.37); float fl=h2(vec2(id.y,sd)); if(fl>.93) dens=.85; else if(fl<.30) dens*=.2;
+          float lit=step(1.-dens,h2(id+sd*1.7)); lit=mix(lit,dens,far); float br=.45+1.1*h2(id*1.3+sd);
+          float pal=fract(s*.713); vec3 warm=vec3(1.35,.80,.36), cool=vec3(.50,.80,1.5), vio=vec3(.72,.50,1.5);
+          vec3 lc= pal<.50?warm: pal<.84?cool:vio; if(h2(id+5.3)>.82) lc=mix(warm,cool,step(.5,pal)*.0+.5);
+          vec3 wall=mix(vec3(.012,.017,.042),vec3(.03,.028,.036),fract(s*.21));
+          vec3 night=wall*shade + lc*win*lit*br*.95 + win*(1.-lit)*vec3(.008,.016,.05);
+          if (vA.z>.5){ float k=wid/ (2.+floor(fract(s*.9)*3.)); float x=abs(fract((u+wid*.5)/k+.5)-.5)*k; float fw=fwidth(u);
+            float ln=(1.-smoothstep(.18,.18+fw*1.5+.1,x)); vec3 lcol=pal<.5?vec3(.12,.42,1.9):vec3(.55,.22,1.9);
+            night+=lcol*ln*(.55+.45*sin(top*.08-uT*.6+s))*1.2*smoothstep(vS.y,0.,top); }
+          night+=vec3(1.,.55,.2)*(1.-smoothstep(0.,.8,top))*.45*step(.55,vA.w);
+          night+=vec3(.34,.17,.06)*smoothstep(120.,0.,vS.y-top)*.35;
+          vec3 dw=mix(vec3(.30,.38,.47),vec3(.66,.60,.50),fract(s*.21))*shade*(.55+.45*smoothstep(vS.y,0.,top)); col=mix(night, mix(dw,vec3(.07,.16,.27)+.12*h2(id+sd),win), day);
+        }
+        float fog=1.-exp(-max(0.,vD-150.)*mix(.0021,.0019,day)); col=mix(col,haze,fog*.92);
+        gl_FragColor=vec4(col,1.);
+        #include <encodings_fragment>
+      }`});
+  m.frustumCulled = false; m.renderOrder = 1; m.layers.set(1); scene.add(m);
+  const gr = new THREE.Mesh(new THREE.PlaneGeometry(1100,1100), new THREE.ShaderMaterial({uniforms:cityU, extensions:{derivatives:true},
+    vertexShader:"varying vec3 w; varying float d; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; vec4 m=viewMatrix*vec4(w,1.); d=-m.z; gl_Position=projectionMatrix*m; }",
+    fragmentShader:`varying vec3 w; varying float d; uniform float uDay,uT;
+      float h1(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.); }
+      void main(){ vec2 g=abs(fract(w.xz/46.)-.5)*46.; vec2 r=23.-g; float road=1.-smoothstep(3.,8.,min(r.x,r.y));
+        vec3 n=vec3(.02,.02,.045)+vec3(1.,.50,.16)*road*.55;
+        float car=0.; if(r.x<4.){ car=step(.72,h1(vec2(floor(w.z/3.+uT*(w.x>0.?1.:-1.)),floor(w.x/2.)))); } if(r.y<4.){ car=max(car,step(.72,h1(vec2(floor(w.x/3.+uT),floor(w.z/2.))))); }
+        n+=car*vec3(1.5,1.,.6)*.9; float tr=step(.55,h1(floor(w.xz/4.)))*(1.-road); n+=tr*vec3(.012,.05,.02);
+        vec3 dy=mix(vec3(.30,.38,.28),vec3(.40,.41,.43),road); vec3 c=mix(n,dy,uDay);
+        c=mix(c,mix(vec3(.022,.040,.155),vec3(.60,.72,.86),uDay),1.-exp(-max(0.,d-150.)*.0021)); gl_FragColor=vec4(c,1.);
+        #include <encodings_fragment>
+      }`}));
+  gr.rotation.x = -Math.PI/2; gr.position.y = GROUND; gr.layers.set(1); gr.renderOrder = 2; scene.add(gr);
+}
+
+/* ---------- 總部大樓：玻璃帷幕樓身、金色樓緣 ---------- */
+function coreMat(radius, bay){ return new THREE.ShaderMaterial({uniforms:{uDay:skyU.uDay, uR:{value:radius}, uB:{value:bay}}, extensions:{derivatives:true},
+  vertexShader:"varying vec2 q; varying vec3 n,v; uniform float uR; void main(){ q=vec2(uv.x*6.28318*uR, position.y); n=normalize(normalMatrix*normal); vec4 m=modelViewMatrix*vec4(position,1.); v=normalize(-m.xyz); q.y=(1.-uv.y); gl_Position=projectionMatrix*m; }",
+  fragmentShader:`varying vec2 q; varying vec3 n,v; uniform float uDay,uB; float h2(vec2 p){ p=fract(p*vec2(.1031,.1030)); p+=dot(p,p.yx+33.33); return fract((p.x+p.y)*p.x*7.); }
+    void main(){ float y=q.y*200.; vec2 c=vec2(q.x/uB,y/5.2), id=floor(c), f=fract(c), w=fwidth(c);
+      float mul=1.-smoothstep(.035,.035+w.x*1.5,min(f.x,1.-f.x)); float slab=1.-smoothstep(.07,.07+w.y*1.5,min(f.y,1.-f.y));
+      float big=1.-smoothstep(.02,.02+fwidth(c.x/4.)*1.5,abs(fract(c.x/4.)-.5)); float band=1.-smoothstep(.35,.7,abs(mod(y+20.,34.)-17.));
+      float lit=step(.70,h2(id)); vec3 lc=h2(id+3.)>.4?vec3(1.25,.72,.30):vec3(.35,.6,1.3); float fr=pow(1.-max(0.,dot(n,v)),2.5);
+      vec3 nt=vec3(.010,.017,.045)+fr*vec3(.02,.05,.17)+lit*lc*.16*(1.-mul)*(1.-slab)*(.4+.6*h2(id+9.))+slab*vec3(.02,.025,.05)+mul*vec3(.03,.028,.035);
+      nt+=big*vec3(1.2,.62,.20)*(.10+.75*exp(-y*.03)); nt+=band*vec3(1.2,.62,.20)*.45; nt+=vec3(1.,.50,.15)*exp(-y*.35)*.35;
+      vec3 dy=mix(vec3(.20,.32,.44)+fr*.4,vec3(.78,.74,.66),max(mul*.6,slab*.5)); dy=mix(dy,vec3(.80,.62,.36),max(big,band));
+      gl_FragColor=vec4(mix(nt,dy,uDay),1.);
+      #include <encodings_fragment>
+    }`}); }
+const R0 = 41;
+{
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(R0-.6,R0-.6,200,128,1,true), coreMat(R0-.6,2.65)); body.position.y = -103; body.layers.set(1); scene.add(body);
+  const prof = [[R0-1.6,.02],[R0+.2,.02],[R0+.7,-.35],[R0+.7,-2.5],[R0+.1,-3.1],[R0-.6,-3.3]].map(p => new THREE.Vector2(p[0],p[1]));
+  const lip = new THREE.LatheGeometry(prof,160), lm = new THREE.Mesh(lip, new THREE.MeshStandardMaterial({color:lin("#4a3a25"), metalness:.8, roughness:.34, envMapIntensity:1.1, side:THREE.DoubleSide})); lm.layers.set(1); scene.add(lm);
+  const ringTube = (r,t,y,c,layer=0) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r,t,8,180), new THREE.MeshBasicMaterial({color:c})); m.rotation.x=Math.PI/2; m.position.y=y; m.layers.set(layer); scene.add(m); return m; };
+  ringTube(R0+.72,.11,-.42,lin("#ffbf6a",1.6),1); ringTube(R0+.6,.07,-2.75,lin("#ffb45c",1.2),1); ringTube(R0-1.9,.15,.1,lin("#ffcb80",1.9));
+  // 欄杆：金色立柱、扶手、玻璃
+  const N = 48;
+  for (let i=0;i<N;i++){ const a=i/N*6.2832, x=Math.cos(a)*(R0-.55), z=Math.sin(a)*(R0-.55);
+    bx("gold",x,1.45,z,.2,2.9,.34,GOLD,-a); bx("glow",x,2.98,z,.24,.12,.38,WARM2,-a);
+    const b=a+3.1416/N, L=2*Math.PI*(R0-.55)/N; bx("glass",Math.cos(b)*(R0-.55),1.35,Math.sin(b)*(R0-.55),.05,2.1,L*.95,"#a9c8ff",-b); }
+  const rail = (r,t,y) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r,t,8,180), MAT.goldRail || (MAT.goldRail = new THREE.MeshStandardMaterial({color:GOLD, emissive:lin("#ffb75e",.42), metalness:1, roughness:.25, envMapIntensity:1.6}))); m.rotation.x=Math.PI/2; m.position.y=y; m.castShadow=true; scene.add(m); };
+  rail(R0-.55,.11,2.62); rail(R0-.55,.05,1.5);
+}
+
+/* ---------- 大理石地坪（即時倒影） ---------- */
+const refl = {rt:null, cam:new THREE.PerspectiveCamera(), on:!coarse && HDR, U:{tR:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uK:{value:0}}};
+const marbleTex = marble("#2e2f38","#e4e0dc","#d9a861");
+{
+  const g = new THREE.CircleGeometry(R0-1.5,128), p = g.attributes.position, uv = g.attributes.uv; for (let i=0;i<p.count;i++) uv.setXY(i,p.getX(i)/25,p.getY(i)/25);
+  const m = new THREE.MeshStandardMaterial({map:marbleTex, color:lin("#dfe0ea"), roughness:.62, metalness:.05, envMapIntensity:.5});
+  m.onBeforeCompile = s => { Object.assign(s.uniforms, refl.U);
+    s.fragmentShader = "uniform sampler2D tR; uniform vec2 uRes; uniform float uK;\n" + s.fragmentShader.replace("#include <tonemapping_fragment>", `
+      if (uK>0.){ vec2 q=gl_FragCoord.xy/uRes; q.x=1.-q.x; vec3 r=vec3(0.); float tw=0.;
+        for(int i=0;i<9;i++){ float t=float(i)-4.; vec2 o=vec2(sin(t*2.4)*.0016,t*.0042); float wt=1.-abs(t)*.17; r+=min(texture2D(tR,q+o,1.6).rgb,vec3(3.))*wt; tw+=wt; }
+        float f=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.); gl_FragColor.rgb+=r/tw*uK*(.45+1.2*f); }
+      #include <tonemapping_fragment>`); };
+  const f = new THREE.Mesh(g,m); f.rotation.x=-Math.PI/2; f.receiveShadow=true; f.layers.set(1); scene.add(f);
+  const inlay = (r,w,c) => { const e = new THREE.Mesh(new THREE.RingGeometry(r-w/2,r+w/2,160), new THREE.MeshBasicMaterial({color:c})); e.rotation.x=-Math.PI/2; e.position.y=.03; e.layers.set(1); scene.add(e); };
+  inlay(13.3,.16,lin("#f2b968",1.1)); inlay(17.4,.12,lin("#d79d50",.8)); inlay(36.6,.1,lin("#c48c43",.6));
+  // 樓緣燈帶在地面上的暖光
+  const w = new THREE.Mesh(new THREE.RingGeometry(30,R0-1.5,128,1), new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uDay:skyU.uDay},
+    vertexShader:"varying float r; void main(){ r=length(position.xy); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }",
+    fragmentShader:`varying float r; uniform float uDay; void main(){ float k=clamp((r-30.)/9.5,0.,1.); gl_FragColor=vec4(vec3(1.,.55,.20)*pow(k,3.2)*.40*(1.-uDay*.8),1.);
+    #include <encodings_fragment>
+    }`})); w.rotation.x=-Math.PI/2; w.position.y=.02; w.layers.set(1); scene.add(w);
+}
+const pool = (x,z,rx,rz,c,ry=0,y=.045) => { const m = new THREE.Matrix4().compose(V3(x,y,z), new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,ry,"YXZ")), V3(rx*2,rz*2,1)); (batches.halo = batches.halo||[]).push({geo:G.plane, m, color:c}); };
+
+/* ---------- 植栽：棕櫚葉，實例化 ---------- */
+const plantAt = [], STEM = new THREE.CylinderGeometry(1,1,1,3,1,true);
+const plantGeo = (() => {
+  const parts = [], leaf = new THREE.BufferGeometry();
+  leaf.setAttribute("position", new THREE.BufferAttribute(new Float32Array([0,0,0, .5,.10,-.13, .5,.10,.13, 1,0,0]),3));
+  leaf.setAttribute("normal", new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0]),3)); leaf.setIndex([0,2,1,1,2,3]);
+  for (let i=0;i<17;i++){
+    const yaw=i*2.4+rnd()*.4, lift=i<6?1.35:(i<12?1.0:.62), len=1.15+rnd()*.55; let r=.05, y=0, el=lift+.15;
+    for (let k=0;k<9;k++){
+      const st=len/9; r+=Math.cos(el)*st; y+=Math.sin(el)*st; el-=.17+k*.018;
+      const px=Math.cos(yaw)*r, pz=-Math.sin(yaw)*r, L=(.62-.045*Math.abs(k-3.5)*1.6)*.86, c=lin(["#1d5a32","#2a7040","#174a2a","#3a8448"][(i+k)%4]);
+      bladeStem(parts,px,y,pz,yaw,el,st);
+      if (k>0) for (const s of [-1,1]) parts.push({geo:leaf, m:mat4(px,y,pz,L,L,L,0,yaw+s*(1.0-k*.05),-.18+rnd()*.2,0), color:c});
+    }
+  }
+  function bladeStem(P,x,y,z,yaw,el,st){ P.push({geo:STEM, m:new THREE.Matrix4().makeTranslation(x,y,z).multiply(new THREE.Matrix4().makeRotationY(yaw)).multiply(new THREE.Matrix4().makeRotationZ(el-1.5708)).multiply(new THREE.Matrix4().makeScale(.018,st*1.1,.018)), color:lin("#3c5a2a")}); }
+  return mergeGeo(parts);
+})();
+function plant(x,y,z,s=1,pot="#d9d4c8",tall=0){
+  const h=.95*s+tall; bx("gloss",x,y+h/2,z,.95*s,h,.95*s,pot,.0); bx("gold",x,y+h-.03,z,1.0*s,.07,1.0*s,GOLD); bx("matte",x,y+h+.015,z,.82*s,.04,.82*s,"#1d1712");
+  const p = V3(x,y+h,z).applyMatrix4(cur); plantAt.push([p.x,p.y,p.z,s*1.12,rnd()*6.28]);
+}
+
+/* ---------- 人物 ---------- */
+const PM = new THREE.MeshStandardMaterial({vertexColors:true, roughness:.68, metalness:.02, envMapIntensity:.6});
+const torsoGeo = (() => { const g = new THREE.LatheGeometry([[0,-.02],[.36,0],[.37,.12],[.335,.35],[.37,.62],[.43,.86],[.40,1.0],[.25,1.1],[.12,1.16],[0,1.17]].map(p=>new THREE.Vector2(p[0],p[1])),22); g.scale(1,1,.62); g.computeVertexNormals(); return g; })();
+function limb(parts, x,y,z, r0, r1, len, c){ const g = new THREE.CylinderGeometry(r0,r1,len,14); parts.push({geo:g, m:mat4(x,y-len/2,z), color:c}, {geo:G.sph, m:mat4(x,y,z,r0,r0,r0), color:c}, {geo:G.sph, m:mat4(x,y-len,z,r1,r1,r1), color:c}); }
+function mesh(parts, parent, x=0,y=0,z=0){ const m = new THREE.Mesh(mergeGeo(parts), PM); m.castShadow = true; const g = new THREE.Group(); g.position.set(x,y,z); g.add(m); parent.add(g); return g; }
+function person({skin,hair,shirt,pants,accent,female,glasses,tie,vest}){
+  const S=lin(skin), H=lin(hair), C=lin(shirt), P=lin(pants), K=lin("#101218"), W=lin("#f4f4f2"), root = new THREE.Group();
+  let p = [{geo:torsoGeo, m:mat4(0,0,0), color:C}, {geo:G.cyl, m:mat4(0,.02,0,.375,.13,.235), color:K}, {geo:G.sph, m:mat4(0,-.04,0,.36,.2,.235), color:P}];
+  if (vest) p.push({geo:torsoGeo, m:mat4(0,.03,-.012,1.05,.93,1.09), color:lin(vest)}, {geo:G.box, m:mat4(0,.93,.235,.2,.3,.06,-.12), color:C});
+  p.push({geo:G.box, m:mat4(0,.02,.235,.1,.09,.02), color:lin("#d9b36a")});
+  for (const s of [-1,1]) p.push({geo:G.box, m:mat4(s*.09,.86,.262,.025,.42,.012,-.14,0,s*.3), color:lin(accent)}, {geo:G.box, m:mat4(s*.075,1.09,.17,.14,.09,.05,.3,0,s*.5), color:W});
+  p.push({geo:G.box, m:mat4(0,.55,.262,.17,.22,.02), color:W}, {geo:G.box, m:mat4(0,.6,.274,.17,.06,.012), color:lin(accent)});
+  if (tie) p.push({geo:G.box, m:mat4(0,.84,.268,.075,.42,.02,-.1), color:lin(tie)});
+  p.push({geo:G.cyl, m:mat4(0,1.2,0,.105,.2,.105), color:S});
+  const torso = mesh(p, root, 0,2.0,0);
+  p = [{geo:G.sph, m:mat4(0,.28,0,.265,.325,.285), color:S}, {geo:G.sph, m:mat4(0,.355,-.035,.30,.31,.315), color:H}, {geo:G.sph, m:mat4(0,.19,-.12,.27,.26,.21), color:H}, {geo:G.sph, m:mat4(-.05,.535,.15,.22,.1,.15,.2,0,.12), color:H}];
+  p[1].m.multiply(mat4(0,.14,-.16,1.0,.95,.96));
+  for (const s of [-1,1]) p.push({geo:G.sph, m:mat4(s*.27,.26,.0,.035,.07,.05), color:S}, {geo:G.sph, m:mat4(s*.095,.29,.262,.032,.026,.02), color:K}, {geo:G.box, m:mat4(s*.095,.355,.264,.09,.018,.02), color:H});
+  p.push({geo:G.sph, m:mat4(0,.23,.285,.028,.05,.035), color:S}, {geo:G.box, m:mat4(0,.135,.262,.085,.016,.02), color:lin("#a4544c")});
+  if (female) p.push({geo:G.sph, m:mat4(0,.12,-.17,.29,.38,.17), color:H}, {geo:G.sph, m:mat4(-.235,.2,-.04,.07,.28,.13), color:H}, {geo:G.sph, m:mat4(.235,.2,-.04,.07,.28,.13), color:H});
+  if (glasses) for (const s of [-1,1]) p.push({geo:new THREE.TorusGeometry(.066,.011,6,18), m:mat4(s*.095,.285,.285), color:lin("#d9b36a")});
+  const head = mesh(p, torso, 0,1.24,0);
+  const arms = [], fore = [], legs = [], shin = [];
+  for (const s of [-1,1]){
+    p=[]; limb(p,0,0,0,.135,.105,.6,C); const a = mesh(p,torso,s*.43,.93,0); a.rotation.z = s*.1; arms.push(a);
+    p=[]; limb(p,0,0,0,.1,.08,.5,C); p.push({geo:G.sph, m:mat4(0,-.6,.01,.075,.11,.06), color:S}); fore.push(mesh(p,a,0,-.6,0));
+    p=[]; limb(p,0,0,0,.185,.14,.92,P); const l = mesh(p,root,s*.17,1.95,0); legs.push(l);
+    p=[]; limb(p,0,0,0,.14,.1,.86,P); p.push({geo:G.box, m:mat4(0,-.96,.09,.2,.13,.5), color:K}); shin.push(mesh(p,l,0,-.92,0));
+  }
+  return {root,torso,head,arms,fore,legs,shin};
+}
+const SEAT_DROP = -.72;
+function poseSit(b, k=1, ty=0){ b.root.userData.drop = SEAT_DROP*k; for (let i=0;i<2;i++){ b.legs[i].rotation.x=-1.5*k; b.shin[i].rotation.x=1.5*k; b.arms[i].rotation.x=-.72*k+(i?.05:0)+ty; b.fore[i].rotation.x=-.86*k; } b.torso.rotation.x=.06*k; }
+const LOOKS = {
+  research:{skin:"#e3b797",hair:"#2a1c18",shirt:"#f3f5f8",pants:"#1b2438",accent:"#f08a5d",female:true,glasses:true},
+  picker:  {skin:"#e8c0a2",hair:"#3a2419",shirt:"#cfe2fb",pants:"#20283a",accent:"#f6c453",female:true},
+  command: {skin:"#d9a884",hair:"#15151a",shirt:"#f3f5f8",pants:"#161d2e",accent:"#8ec5ff",tie:"#27457d",vest:"#1c2a48"},
+  trader:  {skin:"#ddae8b",hair:"#17120f",shirt:"#a9ccf8",pants:"#1b2438",accent:"#e5484d"},
+  risk:    {skin:"#d6a580",hair:"#26201d",shirt:"#eef1f5",pants:"#20232c",accent:"#ff9f1c",glasses:true,tie:"#a8571d"},
+  review:  {skin:"#ebc6aa",hair:"#1c1416",shirt:"#e6eefc",pants:"#1d2536",accent:"#2fb889",female:true}
+};
+
+/* ---------- 房間 ---------- */
+// 台股習慣：漲／賺＝紅，跌／賠＝綠。每間房有自己的主色與牆面螢幕。
+const ROOMS = {
+  research:{pos:[-13.2,-22.4], mir:1,  sub:"專業研究", c:"#2f9bff", dark:"#0b3f9a", floor:"#626f88", wall:"#25395c"},
+  picker:  {pos:[ 13.2,-22.4], mir:-1, sub:"精選標的", c:"#25d38c", dark:"#0a5a43", floor:"#566a62", wall:"#1f4a42"},
+  command: {pos:[ 25.6,  -.2], mir:-1, sub:"策略指揮", c:"#e6a644", dark:"#4a3110", floor:"#7a5228", wall:"#4d3a26"},
+  trader:  {pos:[-25.6,  -.2], mir:1,  sub:"即時交易", c:"#37a4ff", dark:"#0d3d86", floor:"#57668a", wall:"#1f3558"},
+  risk:    {pos:[-13.4, 21.6], mir:1,  sub:"風險控管", c:"#ff6d2d", dark:"#7e2408", floor:"#8f4316", wall:"#6a3a22"},
+  review:  {pos:[ 13.4, 21.6], mir:-1, sub:"績效檢討", c:"#a35bff", dark:"#4a1a94", floor:"#4a2888", wall:"#45366e"}
+};
+const ROT = .62, RW = 14.4, RD = 11, FY = .42;
+const rooms = {}, pickables = [], wallScreens = {};
+const signMat = [];
+function monitor(x,y,z,ry,tile,w=1.62,h=.98){
+  const M = mat4(x,y,z,1,1,1,0,ry), keep = cur.clone(); cur.multiply(M);
+  bx("gloss",0,0,-.05,w+.1,h+.1,.09,"#0d1017"); put("mon",G.plane,mat4(0,0,.002,w,h,1),lin("#ffffff"),[(tile%4)*.25,(tile>3?0:.5),.25,.5]);
+  bx("gloss",0,-h/2-.2,-.08,.12,.4,.1,"#1b1f28"); bx("gloss",0,-h/2-.39,-.02,.7,.04,.42,"#1b1f28"); cur.copy(keep);
+}
+function chair(x,z,ry,c="#232a38"){
+  const keep = cur.clone(); cur.multiply(mat4(x,FY,z,1,1,1,0,ry));
+  bx("matte",0,1.06,0,.98,.17,.95,c); bx("matte",0,1.86,-.47,.9,1.25,.13,c,0,-.1); bx("matte",0,2.6,-.56,.5,.26,.11,c,0,-.1);
+  for (const s of [-1,1]){ bx("gloss",s*.56,1.45,0,.09,.07,.6,"#3d4453"); bx("gloss",s*.56,1.25,-.1,.06,.4,.07,"#3d4453"); }
+  cy("gold",0,.62,0,.07,.8,lin("#9aa0ac")); for (let i=0;i<5;i++) bx("gloss",Math.cos(i*1.257)*.28,.15,Math.sin(i*1.257)*.28,.58,.07,.09,"#4a5160",-i*1.257);
+  cur.copy(keep);
+}
+function desk(x,z,w,d,top="#a8a29a",ry=0,h=1.78){
+  const keep = cur.clone(); cur.multiply(mat4(x,FY,z,1,1,1,0,ry));
+  bx("gloss",0,h,0,w,.13,d,top); bx("gold",0,h-.085,0,w+.02,.04,d+.02,GOLD_D);
+  for (const s of [-1,1]) bx("matte",s*(w/2-.42),h/2-.08,-.02,.74,h-.16,d*.82,"#8b867e"), bx("gold",s*(w/2-.42),h*.62,d*.41,.3,.035,.03,GOLD), bx("gold",s*(w/2-.42),h*.32,d*.41,.3,.035,.03,GOLD);
+  bx("matte",0,h*.56,-d*.36,w-1.6,h*.7,.06,"#77726b"); cur.copy(keep);
+}
+const deskStuff = (x,z,s=1) => { bx("matte",x,FY+1.87,z,.95,.04,.3,"#20242d"); bx("matte",x+.72*s,FY+1.87,z,.17,.045,.24,"#20242d"); bx("matte",x-1.05*s,FY+1.865,z,.5,.025,.66,"#f1efe9",.2); cy("gloss",x+1.12*s,FY+1.95,z-.25,.085,.2,"#eef0f4"); };
+const staff = [];
+function crew(x,z,ry,look){ const m = cur.clone().multiply(mat4(x,FY,z,1,1,1,0,ry)); staff.push({m, look}); }
+
+for (const m of TEAM){
+  const R = ROOMS[m.id], X = R.mir, g = new THREE.Group(); g.position.set(R.pos[0],0,R.pos[1]); g.rotation.y = ROT*X; g.updateMatrixWorld(true);
+  cur = g.matrixWorld.clone(); const C1 = lin(R.c,2.6), ac = lin(R.c), side = (m.id==="risk"||m.id==="review");
+  // 平台與燈邊
+  bx("gloss",0,.17,0,RW+.7,.34,RD+.7,"#8f8b84"); bx("gloss",0,.38,0,RW+.3,.1,RD+.3,"#a9a59d"); bx("matte",0,.425,0,RW-.1,.02,RD-.1,R.floor);
+  for (const s of [-1,1]){ bx("glow",0,.05,s*(RD/2+.38),RW+.76,.07,.05,lin("#ffc57a",2.6)); bx("glow",s*(RW/2+.38),.05,0,.05,.07,RD+.76,lin("#ffc57a",2.6)); }
+  // 地板光暈
+  put("halo",G.plane,mat4(0,.455,-1.2,RW*1.02,RD*.92,1,-Math.PI/2),lin(R.c,.20)); put("halo",G.plane,mat4(0,.06,RD/2+1.2,RW*1.5,5.2,1,-Math.PI/2),lin(m.id==="risk"||m.id==="review"||m.id==="command"?R.c:"#9fc4ff",.30));
+  // 背牆、上緣燈條
+  const bz = -RD/2+.15;
+  bx("matte",0,2.75,bz,RW,4.65,.24,R.wall); bx("gold",0,5.1,bz,RW+.1,.09,.34,GOLD); bx("glow",0,4.93,bz+.16,RW-.3,.07,.05,lin("#ffe0b0",2.3)); bx("glow",0,.5,bz+.16,RW-.3,.05,.05,C1);
+  for (let k=0;k<9;k++) bx("matte",-RW/2+.8+k*1.6,2.7,bz+.13,.05,4.2,.04,lin(R.wall,.45));
+  put("halo",G.plane,mat4(0,3.2,bz+.2,RW*1.05,5.4,1),lin(R.c,.26));
+  // 牆面大螢幕（即時資料）
+  const sw = 8.3, sh = 3.05, sx = -.9*X, scr = canvasTex(1088,400), sm = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({map:scr.t, color:new THREE.Color(1.55,1.55,1.55)}));
+  bx("gloss",sx,3.12,bz+.2,sw+.22,sh+.22,.14,"#0a0d14"); bx("glow",sx,3.12-sh/2-.13,bz+.28,sw+.1,.05,.03,C1);
+  sm.position.set(sx,3.12,bz+.285); sm.scale.set(sw,sh,1); g.add(sm); wallScreens[m.id] = scr;
+  // 外側短牆：書櫃與檔案
+  const wx = -X*(RW/2-.12);
+  bx("matte",wx,2.3,-2.55,.22,3.75,5.4,R.wall); bx("gold",wx,4.2,-2.55,.3,.08,5.5,GOLD);
+  bx("matte",wx+X*.5,1.9,-2.7,.12,3.0,4.6,"#d3cdc3");
+  for (let s=0;s<4;s++){ bx("matte",wx+X*.62,.62+s*.88,-2.7,.86,.07,4.6,"#ebe6dc"); if (s<3) for (let k=0;k<13;k++){ const h=.42+rnd()*.28; if (rnd()<.16) continue; bx("matte",wx+X*.68,.66+s*.88+h/2,-4.8+k*.35,.55,h,.2+rnd()*.1,[R.c,"#e8e4da","#39465f","#c79b5c","#7b8798"][Math.floor(rnd()*5)]); } bx("glow",wx+X*.98,1.42+s*.88,-2.7,.03,.03,4.4,lin("#ffd9a0",s<3?1.5:0)); }
+  // 玻璃隔間：低欄＋金色立柱
+  const rail = (x0,z0,x1,z1,h) => { const dx=x1-x0, dz=z1-z0, L=Math.hypot(dx,dz), a=-Math.atan2(dz,dx); bx("glass",(x0+x1)/2,FY+h/2,(z0+z1)/2,L,h,.05,"#bcd6ff",a); bx("gold",(x0+x1)/2,FY+h,(z0+z1)/2,L,.07,.09,GOLD,a); const n=Math.max(1,Math.round(L/2.4)); for(let i=0;i<=n;i++) bx("gold",x0+dx*i/n,FY+h/2,z0+dz*i/n,.09,h,.09,GOLD); };
+  const fz=RD/2-.08, ox=-X*(RW/2-.08), ix=X*(RW/2-.08);
+  rail(ox,.3,ox,fz,2.5); rail(ox,.0,ox,.3,3.6);
+  if (side){ rail(ox,fz,ix,fz,1.45); rail(ix,fz,ix,2.6,1.45); rail(ix,-.6,ix,bz,2.7); }
+  else { rail(ox,fz,X*.8,fz,1.45); rail(X*4.2,fz,ix,fz,1.45); rail(ix,fz,ix,bz,2.0); }
+  // 盆栽
+  plant(-X*(RW/2-.95),FY,RD/2-.95,1.05); plant(X*(RW/2-.95),FY,bz+1.0,1.15); if (m.id!=="trader") plant(X*(RW/2-.95),FY,side?RD/2-1.0:RD/2-1.1,.95);
+  // 家具：座位 seat = 成員工作時坐的位置
+  let seat, face = Math.PI;
+  const rowDesk = (x,z,w,mons,t0) => { desk(x,z,w,1.75); for (let i=0;i<mons;i++){ const o=(i-(mons-1)/2); monitor(x+o*1.78,FY+2.62,z-.42+Math.abs(o)*.07,-o*.1,(t0+i)%8); } };
+  if (m.id==="research"){
+    rowDesk(.4*X,.35,6.6,3,0); chair(.4*X,2.0,Math.PI); deskStuff(.4*X,.8); seat=[.4*X,1.85];
+    rowDesk(-1.2*X,-3.5,5.6,2,4); chair(-1.2*X,-2.0,Math.PI,"#2c3547"); deskStuff(-1.2*X,-3.1);
+  } else if (m.id==="picker"){
+    rowDesk(-.2*X,.35,7.2,4,1); chair(-1.1*X,2.0,Math.PI); deskStuff(-1.1*X,.8); seat=[-1.1*X,1.85]; chair(1.6*X,2.1,Math.PI+.3,"#2c3547");
+    rowDesk(1.0*X,-3.5,5.0,2,2); chair(1.0*X,-2.0,Math.PI,"#2c3547"); crew(1.0*X,-2.15,Math.PI,{skin:"#ddb08f",hair:"#201612",shirt:"#f0f3f8",pants:"#1c2435",accent:R.c,female:true});
+  } else if (m.id==="trader"){
+    rowDesk(-1.9*X,.55,5.4,3,0); rowDesk(3.6*X,.55,5.0,2,5); chair(-1.9*X,2.2,Math.PI); chair(3.6*X,2.2,Math.PI,"#2c3547"); deskStuff(-1.9*X,1.0); deskStuff(3.6*X,1.0); seat=[-1.9*X,2.05];
+    rowDesk(.2*X,-3.4,7.4,4,3); chair(-1.2*X,-1.95,Math.PI,"#2c3547"); chair(1.9*X,-1.95,Math.PI,"#2c3547");
+    crew(3.6*X,2.05,Math.PI,{skin:"#d9a884",hair:"#1b1512",shirt:"#f0f3f8",pants:"#1c2435",accent:R.c}); crew(-1.2*X,-2.1,Math.PI,{skin:"#e3b797",hair:"#231815",shirt:"#bcd6f7",pants:"#1c2435",accent:R.c}); crew(1.9*X,-2.1,Math.PI,{skin:"#d6a580",hair:"#17120f",shirt:"#27395e",pants:"#171c29",accent:R.c});
+  } else if (m.id==="command"){
+    desk(.4*X,.9,6.8,2.1,"#6e4526"); chair(.4*X,-1.0,0,"#3a2a1f"); seat=[.4*X,-.85]; face=0; monitor(-1.7*X,FY+2.6,1.1,Math.PI+.35*X,3); monitor(2.4*X,FY+2.6,1.1,Math.PI-.35*X,0); deskStuff(.4*X,.6);
+    chair(-1.0*X,3.0,Math.PI,"#3a2a1f"); chair(1.9*X,3.0,Math.PI,"#3a2a1f"); crew(1.9*X,2.85,Math.PI,{skin:"#ddb08f",hair:"#17120f",shirt:"#f0f3f8",pants:"#1c2435",accent:R.c});
+    cy("gold",4.9*X,FY+1.0,-2.5,.95,.08,GOLD); cy("gloss",4.9*X,FY+.5,-2.5,.28,1.0,"#3a2718");
+  } else if (m.id==="risk"){
+    rowDesk(-.3*X,.35,9.6,5,2); chair(1.5*X,2.0,Math.PI); deskStuff(1.5*X,.8); seat=[1.5*X,1.85]; chair(-2.6*X,2.0,Math.PI+.2,"#2c3547"); deskStuff(-2.6*X,.8);
+    bx("gloss",5.2*X,FY+1.0,-3.9,1.9,2.0,1.6,"#59616d"); cy("gold",5.2*X,FY+1.1,-3.08,.34,.1,GOLD); batches.gold[batches.gold.length-1].m.multiply(new THREE.Matrix4().makeRotationX(1.57));
+    desk(-1.2*X,-3.7,5.6,1.3,"#d8c5ad"); monitor(-2.4*X,FY+2.62,-3.8,.12,5); monitor(-.5*X,FY+2.62,-3.8,-.08,1);
+  } else {
+    desk(.2*X,.4,8.6,2.5,"#aaa59f"); for (const k of [-3,-1,1,3]){ chair(.2*X+k,-1.55,0,"#343c55"); if (k!==1) chair(.2*X+k,2.45,Math.PI,"#343c55"); } chair(.2*X+1,2.45,Math.PI); seat=[.2*X+1,2.3];
+    for (let k=0;k<7;k++) bx("matte",.2*X-3.4+k*1.15,FY+1.86,.4+(k%2?.55:-.5),.52,.025,.7,k%3?"#f3f1ec":"#c9b2f5",rnd()*.6-.3); for (const k of [-3,1]){ bx("gloss",.2*X+k,FY+1.88,1.05,.95,.04,.62,"#2a2f3b"); monitor(.2*X+k,FY+2.2,.72,0,k>0?3:1,.92,.56); }
+    bx("matte",3.6*X,FY+.75,bz+.75,4.0,1.5,.9,"#a39e97"); bx("gold",3.6*X,FY+1.52,bz+.75,4.05,.05,.95,GOLD);
+  }
+  // 房內燈
+  const pl = new THREE.PointLight(m.id==="command"?"#ffc98a":m.id==="risk"?"#ff9a55":m.id==="review"?"#b88aff":m.id==="picker"?"#a8ffe0":"#a9cdff", .85, 17, 1.5); pl.position.set(0,6.6,1.2); g.add(pl);
+  scene.add(g);
+  // 風控警示燈
+  if (m.id==="risk"){ bx("gold",-X*(RW/2-.3),FY+2.4,.9,.1,4.6,.1,GOLD); const lamp = new THREE.Mesh(new THREE.SphereGeometry(.3,18,14), new THREE.MeshBasicMaterial({color:lin("#ff9f1c",2)})); lamp.position.set(-X*(RW/2-.3),FY+4.9,.9); g.add(lamp); g.userData.lamp = lamp; }
+  // 點選範圍
+  const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({visible:false})); hit.scale.set(RW,4.6,RD); hit.position.y=2.4; hit.userData.member=m.id; g.add(hit); g.updateMatrixWorld(true); pickables.push(hit);
+  const W = (x,z,y=FY) => V3(x,y,z).applyMatrix4(g.matrixWorld);
+  const door = side ? [W(X*(RW/2-1.1),1.0), W(X*(RW/2+1.4),1.0,0)] : [W(X*2.5,RD/2-.9), W(X*2.5,RD/2+1.5,0)];
+  rooms[m.id] = {g, X, seat:W(seat[0],seat[1]), beside:W(seat[0]+(m.id==="command"?-X*4.4:X*1.0),seat[1]+(m.id==="command"?0:.55)), yaw:ROT*X+face, door, center:g.position.clone(), inv:g.matrixWorld.clone().invert()};
+  if (m.id==="command") rooms[m.id].mid = W(-X*4.4,3.6);
+  if (m.id==="review") rooms[m.id].mid = W(X*(RW/2-1.4),3.6);
+}
+cur = new THREE.Matrix4();
+for (const s of staff){ const b = person(s.look); poseSit(b); b.torso.rotation.y=(rnd()-.5)*.16; b.head.rotation.x=.08; b.root.position.y=SEAT_DROP; b.root.updateMatrixWorld(true); cur = s.m; b.root.traverse(o => { if (o.isMesh) (batches.matte).push({geo:o.geometry, m:cur.clone().multiply(o.matrixWorld), color:null}); }); }
+cur = new THREE.Matrix4();
+
+/* ---------- 後方休息區、樓緣植栽、鄰樓花園 ---------- */
+for (let i=-4;i<=4;i++){ const a=-Math.PI/2+i*.075, r=33.6, x=Math.cos(a)*r, z=Math.sin(a)*r, ry=-a-Math.PI/2; cur = mat4(x,0,z,1,1,1,0,ry);
+  bx("matte",0,.62,0,2.5,.62,2.1,"#8d7a62"); bx("matte",0,1.35,-.85,2.5,1.5,.5,"#7d6b55"); if(i%2===0) bx("matte",.2,1.25,-.4,.9,.75,.24,i%4?"#d8b46f":"#ded6c8",.1,-.25); bx("gold",0,.24,0,2.5,.09,2.1,GOLD_D); }
+cur = new THREE.Matrix4();
+cy("gloss",0,.75,-29.4,1.5,.12,"#2b2622"); cy("gold",0,.4,-29.4,.2,.7,GOLD);
+for (const [a,s] of [[-1.98,2.0],[-1.16,2.0],[-2.62,1.9],[-.52,1.9],[-3.0,1.55],[-.14,1.55],[2.62,1.7],[.52,1.7],[2.2,1.35],[.94,1.35]]) plant(Math.cos(a)*36.8,0,Math.sin(a)*36.8,s,"#cdbb98");
+{
+  const nx=-74, nz=8, ny=-20, r=15; const nb = new THREE.Mesh(new THREE.CylinderGeometry(r,r,200,64,1,true), coreMat(r,2.4)); nb.position.set(nx,ny-100,nz); nb.layers.set(1); scene.add(nb);
+  const cap = new THREE.Mesh(new THREE.CircleGeometry(r,48), new THREE.MeshStandardMaterial({color:lin("#4a453f"),roughness:.6,map:marbleTex})); cap.rotation.x=-Math.PI/2; cap.position.set(nx,ny,nz); cap.layers.set(1); scene.add(cap);
+  for (const [rr,y,c] of [[r+.1,0,WARM],[r+.1,-2.4,lin("#ffa94a",1.8)],[r*.62,.3,lin("#ffc170",2)]]){ const t = new THREE.Mesh(new THREE.TorusGeometry(rr,.13,8,96), new THREE.MeshBasicMaterial({color:c})); t.rotation.x=Math.PI/2; t.position.set(nx,ny+y,nz); t.layers.set(1); scene.add(t); }
+  for (let i=0;i<13;i++){ const a=i*2.4, q=Math.sqrt(i/13)*r*.55; plantAt.push([nx+Math.cos(a)*q,ny+.2,nz+Math.sin(a)*q,1.9+rnd()*1.3,rnd()*6]); }
+}
+
+/* ---------- 中央行情方塊 ---------- */
+const CUBE = 9.2, CY = 1.15;
+const tower = new THREE.Group(); tower.rotation.y = Math.PI/4 - .1; scene.add(tower); tower.updateMatrixWorld(true);
+const screens = [];
+{
+  cur = tower.matrixWorld.clone(); const BL = lin("#2f8dff",4.2);
+  bx("gloss",0,.22,0,CUBE+4.6,.44,CUBE+4.6,"#1a2236"); bx("gloss",0,.62,0,CUBE+2.2,.42,CUBE+2.2,"#111827");
+  for (const s of [-1,1]){ bx("glow",0,.47,s*(CUBE/2+2.24),CUBE+4.6,.1,.12,BL); bx("glow",s*(CUBE/2+2.24),.47,0,.12,.1,CUBE+4.6,BL); bx("glow",0,.86,s*(CUBE/2+.62),CUBE+1.3,.07,.1,BL); bx("glow",s*(CUBE/2+.62),.86,0,.1,.07,CUBE+1.3,BL); }
+  bx("gloss",0,CY+CUBE/2-.2,0,CUBE-.12,CUBE-.2,CUBE-.12,"#0a101f"); bx("gloss",0,CY+CUBE-.42,0,CUBE+.02,.5,CUBE+.02,"#8e8a84"); bx("gloss",0,CY+CUBE-.13,0,CUBE-.5,.1,CUBE-.5,"#a7a29a");
+  for (const s of [-1,1]) for (const t of [-1,1]) bx("gold",s*(CUBE/2-.03),CY+CUBE/2-.4,t*(CUBE/2-.03),.1,CUBE-.6,.1,lin("#a9b4c9"));
+  for (let i=0;i<4;i++){ const st = canvasTex(640,592), p = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({map:st.t, color:new THREE.Color(1.4,1.4,1.4)})), a=i*Math.PI/2; p.position.set(Math.sin(a)*(CUBE/2-.03),CY+(CUBE-.75)/2-.1,Math.cos(a)*(CUBE/2-.03)); p.rotation.y=a; p.scale.set(CUBE-.25,CUBE-.95,1); tower.add(p); screens.push(st); }
+  cur = new THREE.Matrix4();
+  put("halo",G.plane,mat4(0,.05,0,31,31,1,-Math.PI/2),lin("#1f6dff",.6));
+  plant(-8.2,0,1.6,1.35,"#d9d4c8"); plant(8.4,0,1.2,1.35,"#d9d4c8");
+}
+
+/* ---------- 送進場景 ---------- */
+for (const k in batches){ const m = new THREE.Mesh(mergeGeo(batches[k]), MAT[k]); m.castShadow = k==="matte"||k==="gloss"||k==="gold"; m.receiveShadow = k==="matte"||k==="gloss"; if (k==="halo"){ m.layers.set(1); m.renderOrder=2; } if (k==="glass") m.renderOrder=3; m.frustumCulled=false; scene.add(m); }
+{ const pm = new THREE.InstancedMesh(plantGeo, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.6, side:THREE.DoubleSide, envMapIntensity:.7}), plantAt.length); plantAt.forEach((p,i) => pm.setMatrixAt(i, mat4(p[0],p[1],p[2],p[3],p[3],p[3],0,p[4]))); pm.castShadow=true; pm.frustumCulled=false; scene.add(pm); }
+
+/* ---------- 房牌與名牌（最後疊上去，字才清楚） ---------- */
+function sprite(w,h,sw,sh){ const s = canvasTex(w,h), sp = new THREE.Sprite(new THREE.SpriteMaterial({map:s.t, transparent:true, depthTest:false, depthWrite:false})); sp.scale.set(sw,sh,1); overlay.add(sp); return {sp, x:s.x, t:s.t, w, h}; }
+const FONT = '"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+function rr(x,a,b,w,h,r){ x.beginPath(); x.moveTo(a+r,b); x.arcTo(a+w,b,a+w,b+h,r); x.arcTo(a+w,b+h,a,b+h,r); x.arcTo(a,b+h,a,b,r); x.arcTo(a,b,a+w,b,r); x.closePath(); }
+const signs = {}, SIGN = 9;
+for (const m of TEAM){ const R = ROOMS[m.id], s = sprite(512,216,SIGN,SIGN*.4219), x = s.x;
+  const g = x.createLinearGradient(0,20,0,196); g.addColorStop(0,R.dark); g.addColorStop(1,"rgba(6,12,28,.94)"); rr(x,18,18,476,180,26); x.fillStyle=g; x.shadowColor=R.c; x.shadowBlur=18; x.fill(); x.shadowBlur=12; x.strokeStyle=R.c; x.lineWidth=5; x.stroke(); x.shadowBlur=0;
+  x.textAlign="center"; x.fillStyle="#fff"; x.font="700 76px "+FONT; x.fillText(m.room,256,102); x.font="500 45px "+FONT; x.fillStyle="#e6edf8"; x.fillText(R.sub,256,166); s.t.needsUpdate=true;
+  s.sp.position.copy(rooms[m.id].g.localToWorld(V3(-R.mir*3.6,7.5,-RD/2+.3))); signs[m.id]=s; }
+
+/* ---------- 六位成員 ---------- */
+const chars = {}, RING = 14.9;
+const ringPos = (a, r=RING) => V3(Math.cos(a)*r, 0, Math.sin(a)*r);
+const HOME = {research:-2.62, picker:-.42, command:.18, trader:2.72, risk:1.98, review:1.12};
+TEAM.forEach((m,i) => {
+  const b = person(LOOKS[m.id]), g = new THREE.Group(); g.add(b.root); scene.add(g); g.scale.setScalar(1.35);
+  const sh = new THREE.Mesh(G.plane, new THREE.MeshBasicMaterial({map:GLOW, color:0x000000, transparent:true, opacity:.6, depthWrite:false})); sh.rotation.x=-Math.PI/2; sh.scale.set(2.5,2.2,1); sh.position.y=.05; sh.layers.set(1); g.add(sh);
+  const hit = new THREE.Mesh(G.box, new THREE.MeshBasicMaterial({visible:false})); hit.scale.set(1.5,4.4,1.5); hit.position.y=2.2; hit.userData.member=m.id; g.add(hit); pickables.unshift(hit);
+  const tag = sprite(520,112,11.05,2.38);
+  tag.draw = (txt, warn) => { const x=tag.x; x.clearRect(0,0,520,112); x.font="700 38px "+FONT; const label = m.name+(txt?"・"+txt:""); let f=38; while (f>20 && x.measureText(label).width>420){ f-=2; x.font=`700 ${f}px `+FONT; } const w=x.measureText(label).width+62, l=260-w/2;
+    rr(x,l,26,w,60,30); x.fillStyle="rgba(8,15,32,.84)"; x.fill(); x.strokeStyle=warn?"#ffc83d":"rgba(231,191,120,.6)"; x.lineWidth=warn?4:2; x.stroke(); x.fillStyle=m.color; x.beginPath(); x.arc(l+26,56,8,0,7); x.fill(); x.textAlign="left"; x.textBaseline="middle"; x.fillStyle=warn?"#ffd666":"#f4f0e8"; x.fillText(label,l+42,58); tag.t.needsUpdate=true; };
+  chars[m.id] = {g, b, tag, a:HOME[m.id], home:HOME[m.id], mode:"new", path:[], wait:2+i*1.7, walk:i*.7, sit:0, st:{s:"idle",txt:""}, lastKey:"", y:0, r:RING+(i%2?.5:-.4)};
+});
+const angDiff = (a,b) => { let d=(b-a)%(Math.PI*2); if (d>Math.PI) d-=Math.PI*2; if (d<-Math.PI) d+=Math.PI*2; return d; };
+function arc(from,to,r){ const d=angDiff(from,to), n=Math.max(1,Math.ceil(Math.abs(d)/.22)), o=[]; for (let k=1;k<=n;k++) o.push(ringPos(from+d*k/n,r)); return o; }
+function route(c, id, toSeat){
+  const R = rooms[id], da = Math.atan2(R.door[1].z,R.door[1].x), inner = R.mid ? [R.mid] : [];
+  if (toSeat) return [...arc(Math.atan2(c.g.position.z,c.g.position.x),da,c.r), R.door[1], R.door[0], ...inner, R.beside, R.seat];
+  return [R.beside, ...inner, R.door[0], R.door[1], ...arc(da,c.home,c.r)].map(v=>v.clone());
+}
+
+/* ---------------- 互動 ---------------- */
+let selected = null, activeUntil = 0;
+const poke = (ms=1500) => { activeUntil = Math.max(activeUntil, performance.now()+ms); };
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let drag = null, orbitYaw = 0, orbitPitch = .60, yawGoal = 0, pitchGoal = .60, pointerMode = "orbit";
+renderer.domElement.style.touchAction="none";
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => {
+  pointerMode=(e.button===2||e.shiftKey)?"pan":"orbit";
+  drag={x:e.clientX,y:e.clientY,t:camGoal.clone(),yaw:yawGoal,pitch:pitchGoal,moved:false};
+  renderer.domElement.setPointerCapture?.(e.pointerId); poke();
+});
+addEventListener("pointermove", e => {
+  if(!drag)return; poke();
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+  if(!drag.moved)return;
+  if(pointerMode==="orbit"){ yawGoal=drag.yaw-dx*.006; pitchGoal=Math.max(.24,Math.min(1.28,drag.pitch+dy*.0045)); }
+  else{
+    const k=2*(baseDist/zoom)*Math.tan(FOV*Math.PI/360)/innerHeight;
+    const right=V3(Math.cos(yawGoal),0,-Math.sin(yawGoal)), fwd=V3(-Math.sin(yawGoal),0,-Math.cos(yawGoal));
+    camGoal.copy(drag.t).addScaledVector(right,-dx*k).addScaledVector(fwd,dy*k/Math.sin(pitchGoal)).clampLength(0,42);
+  }
+});
+addEventListener("pointercancel",()=>{drag=null;});
+addEventListener("pointerup", e => {
+  if(drag&&!drag.moved&&e.target===renderer.domElement){
+    const r=renderer.domElement.getBoundingClientRect();
+    ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ptr,cam);
+    const hit=ray.intersectObjects(pickables,false)[0];
+    if(hit)select(hit.object.userData.member);
+  }
+  drag=null;
+});
+const setZoom = z => { zoomGoal=Math.min(3.4,Math.max(.72,z)); poke(); };
+renderer.domElement.addEventListener("wheel",e=>{ e.preventDefault(); setZoom(zoomGoal*(e.deltaY>0?.9:1.1)); },{passive:false});
+let pinch=null;
+renderer.domElement.addEventListener("touchmove",e=>{
+  if(e.touches.length!==2)return;
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(pinch)setZoom(zoomGoal*d/pinch); pinch=d;
+},{passive:true});
+renderer.domElement.addEventListener("touchend",()=>pinch=null);
+function select(id){
+  selected = id; poke(2500);
+  if (id){ camGoal.copy(rooms[id].center); camGoal.y = 1.6; zoomGoal = innerWidth<760 ? 3.0 : 2.75; yawGoal = Math.round(yawGoal/(Math.PI*2))*Math.PI*2 + rooms[id].X*.24; pitchGoal = .56; }
+  else { camGoal.set(0,0,0); zoomGoal = 1; yawGoal = Math.round(yawGoal/(Math.PI*2))*Math.PI*2; pitchGoal = .60; }
+  document.getElementById("card").classList.toggle("on", !!id);
+  for (const b of document.querySelectorAll("[data-id]")) b.setAttribute("aria-pressed", b.dataset.id === (id||""));
+  paint();
+}
+document.getElementById("cardX").addEventListener("click", () => select(null));
+addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+const ICON = {
+  "":'<path d="M3 11.2 12 3.6l9 7.6"/><path fill="currentColor" d="M5.6 11.4 12 6l6.4 5.4V20h-4.6v-5h-3.6v5H5.6z"/>',
+  research:'<path d="M9.6 3h4.8M10.4 3.4v6L5 18.6A1.6 1.6 0 0 0 6.4 21h11.2a1.6 1.6 0 0 0 1.4-2.4L13.6 9.4v-6"/><path fill="currentColor" stroke="none" d="M8.3 15h7.4l2.2 4.2H6.1z"/>',
+  picker:'<path d="m3 14 5-5 4 3.6L20.4 4M15.4 4h5v5"/><path fill="currentColor" stroke="none" d="M4 17h3v4H4zM9 15h3v6H9zM14 16h3v5h-3zM18.4 12h2.6v9h-2.6z"/>',
+  command:'<path d="M5.4 3v18"/><path fill="currentColor" d="M5.6 4.4c4-2 7 2 13.4 0v8.8c-6.4 2-9.4-2-13.4 0z"/>',
+  trader:'<path d="M6 3v3M6 15v4M12 6v3M12 18v3M18 3v2M18 13v4"/><path fill="currentColor" d="M4.3 6h3.400v9H4.300zM16.3 5h3.400v8h-3.400z"/><path d="M10.3 9h3.400v9h-3.400z"/>',
+  risk:'<path d="M12 2.8 4.6 5.600v6c0 4.8 3.2 8 7.4 9.8 4.2-1.8 7.4-5 7.4-9.800v-6z"/><path fill="currentColor" stroke="none" d="M12 6.200v11.600c-2.8-1.4-4.6-3.6-4.6-6.600V7.900z"/>',
+  review:'<path d="M8.4 4.600H5.600V21h12.800V4.600h-2.8"/><path fill="currentColor" d="M9 3h6v3.600H9z"/><path d="M8.8 11h.1M8.8 14.400h.1M8.8 17.700h.1M11.6 11h4M11.6 14.400h4M11.6 17.700h4"/>'
+};
+const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+const nav = document.getElementById("nav");
+nav.innerHTML = `<button data-id="" aria-pressed="true">${svg("")}全景</button>` + TEAM.map(m => `<button data-id="${m.id}" aria-pressed="false">${svg(m.id)}${m.room}</button>`).join("");
+nav.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.id || null); });
+const roster = document.getElementById("roster");
+roster.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.id); });
+
+/* ---------------- 螢幕內容：全部來自資料檔，沒有的資料不畫 ---------------- */
+const RED="#ff4d55", GREEN="#35d39a", MUTE="#9db2cf";
+const pnl = v => v>0?RED:v<0?GREEN:"#eef3fb";
+function loadCalendar(){ const s=document.createElement("script"); s.src="../data/office/calendar.js?t="+Date.now(); s.onload=s.onerror=()=>s.remove(); document.head.appendChild(s); }
+loadCalendar(); setInterval(loadCalendar, 5*60*1000);
+function dailyNets(n){ const d=((window.OFFICE.calendar||{}).days)||{}; return Object.keys(d).sort().filter(k=>typeof d[k].net==="number").slice(-n).map(k=>({d:k.slice(5).replace("-","/"), v:d[k].net})); }
+function bars(x, L, T, W, H, list){
+  const max=Math.max(1,...list.map(o=>o.v)), min=Math.min(0,...list.map(o=>o.v)), top=Math.max(0,max), span=(top-min)||1, y0=T+H*top/span, bw=W/list.length;
+  x.strokeStyle="rgba(140,180,240,.45)"; x.lineWidth=2; x.beginPath(); x.moveTo(L,y0); x.lineTo(L+W,y0); x.stroke();
+  list.forEach((o,i)=>{ const h=Math.max(3,Math.abs(o.v)/span*H), y=o.v>=0?y0-h:y0, g=x.createLinearGradient(0,y,0,y+h), a=o.v>=0?["#ff7c74","#b5222f"]:["#0f8f66","#4be8b0"]; g.addColorStop(0,a[0]); g.addColorStop(1,a[1]); x.fillStyle=g; x.fillRect(L+i*bw+bw*.16,y,bw*.68,h); });
+}
+function screenBg(x,w,h,c){ const g=x.createLinearGradient(0,0,w,h); g.addColorStop(0,"#071737"); g.addColorStop(1,"#030a1c"); x.fillStyle=g; x.fillRect(0,0,w,h); x.strokeStyle="rgba(90,150,240,.10)"; x.lineWidth=1; for(let k=40;k<w;k+=40){x.beginPath();x.moveTo(k,0);x.lineTo(k,h);x.stroke();} for(let k=40;k<h;k+=40){x.beginPath();x.moveTo(0,k);x.lineTo(w,k);x.stroke();} x.strokeStyle=c; x.lineWidth=4; x.strokeRect(5,5,w-10,h-10); x.textAlign="left"; x.textBaseline="alphabetic"; }
+const F = (x,w,s,c) => { x.font=`${w} ${s}px `+FONT; x.fillStyle=c; };
+function fit(x,t,l,y,max,w,s,c){ F(x,w,s,c); while(s>16&&x.measureText(t).width>max){ s-=2; F(x,w,s,c); } x.fillText(t,l,y); }
+let cubeSig="", wallSig={};
+function drawScreens(ph, D, clock){
+  const en=D.engine||{}, net=en.net||0, quota=en.quota||QUOTA_DEFAULT, used=en.quota_used||0, days=dailyNets(12);
+  const sig=JSON.stringify([ph.t,clock,net,used,quota,en.trades,(en.open||[]).length,en.card,days.length,days.length&&days[days.length-1].v,!!D.demo]);
+  if (sig===cubeSig) return; cubeSig=sig;
+  screens.forEach((s,i)=>{ const x=s.x; screenBg(x,640,592,"#2f7fe6");
+    if (i%2){
+      F(x,700,112,"#fff"); x.fillText(ph.t,44,146); F(x,500,44,MUTE); x.fillText(clock+(D.demo?"　示範":""),48,212);
+      const t=(net>0?"▲ ":net<0?"▼ ":"")+money(net); fit(x,t,42,332,556,700,96,pnl(net)); F(x,500,38,MUTE); x.fillText("今日損益（模擬）",48,392);
+      F(x,500,36,"#dfe9f8"); x.fillText(`額度 ${Math.round(used/10000)} / ${Math.round(quota/10000)} 萬`,48,478); x.textAlign="right"; x.fillText(`${en.trades||0} 筆`,594,478); x.textAlign="left";
+      x.fillStyle="#17325e"; x.fillRect(48,504,546,26); x.fillStyle=used/quota>=.9?"#ffc83d":"#46a5ff"; x.fillRect(48,504,546*Math.min(1,used/quota),26);
+    } else if (days.length){
+      const sum=days.reduce((a,o)=>a+o.v,0); F(x,700,48,"#fff"); x.fillText(`近 ${days.length} 日損益`,44,86); fit(x,money(sum),44,160,552,700,64,pnl(sum));
+      bars(x,44,198,552,300,days); F(x,500,32,MUTE); x.fillText(days[0].d,46,552); x.textAlign="right"; x.fillText(days[days.length-1].d,594,552); x.textAlign="left";
+    } else { F(x,700,48,"#fff"); x.fillText("近期損益",44,86); F(x,500,40,MUTE); x.fillText("還沒有交易紀錄",44,300); }
+    s.t.needsUpdate=true; });
+}
+function wall(id, sig, draw){ sig=JSON.stringify(sig); if (wallSig[id]===sig) return; wallSig[id]=sig; const s=wallScreens[id], x=s.x; screenBg(x,1088,400,ROOMS[id].c); draw(x); s.t.needsUpdate=true; }
+const head = (x,t,r) => { F(x,700,46,"#fff"); x.fillText(t,36,68); if (r){ x.textAlign="right"; F(x,500,34,MUTE); x.fillText(r,1052,66); x.textAlign="left"; } };
+function drawWalls(ph, D, clock, min, S){
+  const en=D.engine||{}, fd=D.feed||{}, sup=D.supervisor||{}, rp=D.report, quota=en.quota||QUOTA_DEFAULT, used=en.quota_used||0, tag=D.demo?"示範資料":"";
+  wall("research",[ph.t,clock,tag],x=>{ head(x,"今日時程",clock); const T=[[450,"07:30","盤前"],[540,"09:00","開盤"],[800,"13:20","全部平倉"],[810,"13:30","收盤"],[900,"15:00","收工"]], X=m=>56+(m-450)/450*976, y=236;
+    x.fillStyle="#17325e"; x.fillRect(56,y-9,976,18); x.fillStyle="#46a5ff"; x.fillRect(56,y-9,Math.max(0,Math.min(976,X(min)-56)),18); x.fillStyle="rgba(255,77,85,.75)"; x.fillRect(X(540),y-22,X(810)-X(540),6);
+    T.forEach(([m,a,b],i)=>{ x.fillStyle="#cfe2ff"; x.beginPath(); x.arc(X(m),y,11,0,7); x.fill(); if (i===2) return; x.textAlign=i===0?"left":i===4?"right":"center"; const px=X(m)+(i===0?-14:i===4?14:0); F(x,700,34,"#fff"); x.fillText(a,px,y+62); F(x,500,30,MUTE); x.fillText(b,px,y+104); }); x.textAlign="left";
+    if (min>=450&&min<=900){ x.fillStyle="#ffd27a"; x.beginPath(); x.moveTo(X(min),y-16); x.lineTo(X(min)-16,y-48); x.lineTo(X(min)+16,y-48); x.fill(); x.textAlign=X(min)>900?"right":X(min)<200?"left":"center"; F(x,700,38,"#ffd27a"); x.fillText(ph.t,X(min),y-62); x.textAlign="left"; } });
+  const wl=((((D.watchlist||window.OFFICE.watchlist)||{}).lists)||[]).slice().sort((a,b)=>b.for_day.localeCompare(a.for_day))[0];
+  wall("picker",[wl&&wl.for_day,wl&&wl.count],x=>{ if(!wl){ head(x,"選股名單"); F(x,500,40,MUTE); x.fillText("還沒有名單",36,200); return; }
+    head(x,`${wl.for_day.slice(5).replace("-","/")} 名單`,`${wl.count} 檔`); wl.items.slice(0,10).forEach((o,i)=>{ const L=36+Math.floor(i/5)*526, y=130+(i%5)*56; F(x,500,34,"#7fb8a4"); x.fillText(String(o.symbol),L,y); fit(x,String(o.name),L+100,y,200,700,36,"#fff"); const v=(o.change_pct||0)*100; x.textAlign="right"; F(x,700,36,pnl(v)); x.fillText((v>0?"+":"")+v.toFixed(1)+"%",L+478,y); x.textAlign="left"; }); });
+  wall("command",[en.card,sup.phase,fd.connected,fd.symbols,fd.reconnects,S.command.txt,tag],x=>{ head(x,"策略指揮",tag); F(x,500,34,MUTE); x.fillText("盤中模擬",36,140); fit(x,"卡 "+(en.card||"A 量價轉折"),36,206,1010,700,60,"#ffd27a");
+    [["程式",{start:"啟動中",running:"運作中",restarting:"重啟中",failed:"停止",done:"今日完成",login_blocked:"登入被拒"}[sup.phase]||sup.phase||"—"],["行情",fd.connected===false?"斷線":fd.connected?"連線":"—"],["監看",(fd.symbols||"—")+" 檔"],["重連",(fd.reconnects??"—")+" 次"]].forEach(([a,b],i)=>{ const L=36+i*258; x.fillStyle="rgba(230,166,68,.13)"; x.fillRect(L,246,242,118); F(x,500,30,MUTE); x.fillText(a,L+18,288); fit(x,b,L+18,344,208,700,42,b==="斷線"||b==="停止"||b==="登入被拒"?"#ffc83d":"#fff"); }); });
+  const op=en.open||[], rc=(en.recent||[]).slice(-4).reverse();
+  wall("trader",[op.map(p=>[p.sym,p.last]),rc,en.net,tag],x=>{ head(x,op.length?`持倉 ${op.length} 檔`:"最近成交",tag); const rows=op.length?op.slice(0,5).map(p=>[p.sym,p.side,`${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`,(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty]):rc.map(p=>[p.sym,p.side,`${p.entry} → ${p.exit}`,p.pnl]);
+    if(!rows.length){ F(x,500,40,MUTE); x.fillText("今天還沒有成交",36,200); } rows.forEach((r,i)=>{ const y=136+i*58; F(x,700,40,"#fff"); x.fillText(r[0],36,y); F(x,700,38,r[1]==="多"?RED:GREEN); x.fillText(r[1],196,y); F(x,500,38,"#cfe2ff"); x.fillText(r[2],290,y); x.textAlign="right"; F(x,700,42,pnl(r[3])); x.fillText(money(r[3]),1050,y); x.textAlign="left"; }); });
+  const loss=Math.max(0,-(en.net||0));
+  wall("risk",[used,quota,en.net,en.rejected,en.halted,tag],x=>{ head(x,en.halted?"已停機":"風控正常",tag); const G2=(y,t,v,k,c)=>{ F(x,500,34,MUTE); x.fillText(t,36,y); x.textAlign="right"; F(x,700,38,"#fff"); x.fillText(v,1052,y); x.textAlign="left"; x.fillStyle="#3a2018"; x.fillRect(36,y+18,1016,34); x.fillStyle=k>=.75?"#ffc83d":c; x.fillRect(36,y+18,1016*Math.min(1,k),34); };
+    G2(138,"當沖額度",`${Math.round(used/10000)} / ${Math.round(quota/10000)} 萬`,used/quota,"#ff8a45"); G2(248,"單日虧損",`${Math.round(loss).toLocaleString("zh-TW")} / ${LOSS_LIMIT.toLocaleString("zh-TW")}`,loss/LOSS_LIMIT,"#ff8a45"); F(x,500,34,MUTE); x.fillText(`擋下 ${en.rejected||0} 次`,36,362); });
+  const ds=dailyNets(20);
+  wall("review",[ds.length,ds.length&&ds[ds.length-1].v,rp&&rp.month_net],x=>{ head(x,"每日損益",ds.length?`${ds[0].d}～${ds[ds.length-1].d}`:""); if(!ds.length){ F(x,500,40,MUTE); x.fillText("還沒有交易紀錄",36,200); return; }
+    const sum=ds.reduce((a,o)=>a+o.v,0), win=ds.filter(o=>o.v>0).length; bars(x,40,96,690,270,ds); F(x,500,32,MUTE); x.fillText(`${ds.length} 天合計`,776,140); fit(x,money(sum),774,206,280,700,58,pnl(sum)); F(x,500,32,MUTE); x.fillText("賺錢天數",776,276); F(x,700,54,"#fff"); x.fillText(`${win} / ${ds.length}`,774,340); });
+}
+
+/* ---------------- 每秒更新狀態 ---------------- */
+const demoT = document.getElementById("demoT");
+let D = {}, ph = {k:"", t:""}, S = {}, rosterSig = "";
+function paint(){
+  const live = liveData();
+  const now = new Date();
+  let min, dow, clock;
+  if (live){ min = now.getHours()*60 + now.getMinutes(); dow = now.getDay(); clock = hhmm(min); D = live; }
+  else { min = +demoT.value; dow = 1; clock = hhmm(min); D = demoData(min); document.getElementById("demoTxt").textContent = clock; demoT.style.setProperty("--p", (min-demoT.min)/(demoT.max-demoT.min)*100+"%"); }
+  document.getElementById("demo").classList.toggle("on", !live);
+  ph = phaseOf(min, dow);
+  S = statusAll(min, dow, D);
+  document.getElementById("phaseTxt").textContent = ph.t;
+  document.getElementById("clock").textContent = live ? clock : "";
+  const fd = D.feed||{};
+  document.getElementById("srcTxt").textContent = live ? (fd.connected===false?"群益斷線":"即時資料") : "示範資料";
+  document.querySelector("#src .dot").style.background = live ? (fd.connected===false?"var(--warn)":"var(--jade)") : "#7db8ff";
+  const needs = TEAM.filter(m => S[m.id].s === "warn").length;
+  document.getElementById("needN").textContent = needs;
+  document.getElementById("need").classList.toggle("on", needs > 0);
+  document.querySelector("#phase .dot").style.background = ph.k==="open"?"var(--red)":ph.k==="pre"||ph.k==="post"?"var(--work)":"var(--mute)";
+  const html = TEAM.map(m => `<button data-id="${m.id}" class="s-${S[m.id].s}" aria-pressed="${selected===m.id}"><i style="background:${m.color};color:${m.color}"></i><span><b>${m.name}</b>・${m.title}</span><small>${esc(S[m.id].txt)}</small></button>`).join("");
+  if (html !== rosterSig){ rosterSig = html; roster.innerHTML = html; }
+  drawScreens(ph, D, clock); drawWalls(ph, D, clock, min, S);
+  for (const m of TEAM){
+    const c = chars[m.id], st = S[m.id], key = st.s + (st.s==="warn"?st.txt:"");
+    if (key !== c.lastKey){ c.tag.draw(st.s==="warn"?st.txt:"", st.s==="warn"); c.lastKey = key; }
+    c.st = st;
+  }
+  if (selected){
+    const m = TEAM.find(x => x.id === selected), st = S[selected];
+    const word = {work:"工作中", warn:"需要你處理", idle:"閒置"}[st.s];
+    const body = `<h2>${m.room}</h2><div class="who">${m.name}・${m.title}</div><div class="st ${st.s}">${word}${st.txt?"：" + esc(st.txt):""}</div><dl>${details(selected, D).join("")}</dl>` +
+      (selected === "review" ? `<p><button data-view="cal">📅 看月曆與檢討會議</button></p>` : "") +
+      (selected === "picker" ? `<p><button data-view="list">📋 看選股名單</button></p>` : "") +
+      (selected === "command" ? `<p><button data-view="pool">🃏 看策略池</button></p>` : "") +
+      (live ? "" : `<p>示範資料。電腦上開啟時會換成交易程式的即時狀態。</p>`);
+    const el = document.getElementById("cardBody"); if (el.dataset.h !== body){ el.dataset.h = body; el.innerHTML = body; }
+  }
+}
+demoT.addEventListener("input", paint);
+setInterval(paint, 1000);
+
+/* ---------------- 畫面後製：光暈、色調 ---------------- */
+let quality = coarse ? 2 : 0;    // 0 最高；電腦吃力時自動往上加，降低畫質保持順暢
+const post = {on:HDR, rt:null, mips:[]}, Q = new THREE.Scene(), qCam = new THREE.OrthographicCamera(-1,1,1,-1,0,1), quad = new THREE.Mesh(new THREE.PlaneGeometry(2,2)); quad.frustumCulled=false; Q.add(quad);
+const VS = "varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,0.,1.); }";
+const qm = (fs,un) => new THREE.ShaderMaterial({vertexShader:VS, fragmentShader:"varying vec2 u;\n"+fs, uniforms:un, depthTest:false, depthWrite:false});
+const downM = qm(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ return min(texture2D(t,u+o*px).rgb,vec3(12.)); }
+  void main(){ vec3 c=s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.125+(s(vec2(2.,0.))+s(vec2(-2.,0.))+s(vec2(0.,2.))+s(vec2(0.,-2.)))*.0625;
+  if(first>.5){ float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.72,1.7,l); } gl_FragColor=vec4(c,1.); }`, {t:{value:null},px:{value:new THREE.Vector2()},first:{value:0}});
+const upM = qm(`uniform sampler2D t; uniform vec2 px; void main(){ vec3 c=texture2D(t,u).rgb*.25; for(int i=0;i<8;i++){ float a=float(i)*.7854; c+=texture2D(t,u+vec2(cos(a),sin(a))*px*1.5).rgb*.09375; } gl_FragColor=vec4(c*.82,1.); }`, {t:{value:null},px:{value:new THREE.Vector2()}});
+upM.blending = THREE.AdditiveBlending; upM.transparent = true;
+const outM = qm(`uniform sampler2D t,b; uniform float uE,uB,uDay; vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
+  void main(){ vec3 c=texture2D(t,u).rgb+texture2D(b,u).rgb*uB; vec2 q=u-.5; c*=uE*(1.-dot(q,q)*mix(.75,.3,uDay)); c=aces(c); float l=dot(c,vec3(.3,.59,.11)); c=mix(vec3(l),c,1.14);
+  c=pow(max(c,0.),vec3(1./2.2)); c+=(fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`, {t:{value:null},b:{value:null},uE:{value:1},uB:{value:.5},uDay:skyU.uDay});
+const rtOpt = {type:THREE.HalfFloatType, format:THREE.RGBAFormat, minFilter:THREE.LinearFilter, magFilter:THREE.LinearFilter, depthBuffer:false, stencilBuffer:false};
+let vw = 0, vh = 0, vq = -1;
+function resize(){
+  const w = innerWidth, h = innerHeight; if (w===vw && h===vh && vq===quality) return; vw=w; vh=h; vq=quality;
+  const pr = Math.min(quality>=2?1:quality===1?1.25:1.75, devicePixelRatio)*(quality>=3?.75:1); renderer.setPixelRatio(pr); renderer.setSize(w,h);
+  const W = Math.floor(w*pr), H = Math.floor(h*pr), wide = w>760;
+  cam.aspect = w/h; const side = wide ? Math.max(226,Math.min(290,w*.158))+22 : 0, tan = Math.tan(FOV*Math.PI/360);
+  // 寬螢幕看到整層樓；手機以寬度為準，容許兩側略為出框
+  baseDist = Math.max(wide?134:150, (wide?49:36)/(tan*(w-side*.8)/h) * 1.0);
+  if (wide) cam.setViewOffset(w,h,side*.32,h*.035,w,h); else cam.clearViewOffset();
+  cam.updateProjectionMatrix();
+  if (post.on){
+    post.rt && post.rt.dispose(); post.mips.forEach(r=>r.dispose()); post.mips=[];
+    post.rt = new THREE.WebGLMultisampleRenderTarget(W,H,{...rtOpt,depthBuffer:true,stencilBuffer:true}); post.rt.samples = quality>=2?2:4;
+    for (let i=1,a=W,b=H;i<=6;i++){ a=Math.max(4,a>>1); b=Math.max(4,b>>1); post.mips.push(new THREE.WebGLRenderTarget(a,b,rtOpt)); }
+  }
+  refl.rt && refl.rt.dispose(); refl.rt = null; refl.on = post.on && quality<2;
+  if (refl.on){ const k = quality?.33:.45; refl.rt = new THREE.WebGLRenderTarget(Math.floor(W*k),Math.floor(H*k),{...rtOpt,depthBuffer:true,minFilter:THREE.LinearMipmapLinearFilter,generateMipmaps:true}); }
+  refl.U.tR.value = refl.rt && refl.rt.texture; refl.U.uRes.value.set(W,H);
+}
+addEventListener("resize", () => { resize(); poke(); });
+const pl = new THREE.Plane(), cp = new THREE.Vector4(), qv = new THREE.Vector4();
+function renderReflection(){
+  const v = refl.cam; v.position.set(cam.position.x,-cam.position.y,cam.position.z);
+  v.up.set(0,1,0).applyQuaternion(cam.quaternion); v.up.y *= -1; v.lookAt(target.x,-target.y,target.z); v.updateMatrixWorld(); v.matrixWorldInverse.copy(v.matrixWorld).invert();
+  const p = v.projectionMatrix.copy(cam.projectionMatrix), e = p.elements; e[8] *= -1;
+  pl.setFromNormalAndCoplanarPoint(V3(0,1,0),V3(0,.02,0)).applyMatrix4(v.matrixWorldInverse); cp.set(pl.normal.x,pl.normal.y,pl.normal.z,pl.constant);
+  qv.set((Math.sign(cp.x)+e[8])/e[0],(Math.sign(cp.y)+e[9])/e[5],-1,(1+e[10])/e[14]); cp.multiplyScalar(2/cp.dot(qv)); e[2]=cp.x; e[6]=cp.y; e[10]=cp.z+1-.003; e[14]=cp.w;
+  v.projectionMatrixInverse.copy(p).invert(); const cut = cityU.uCut.value; cityU.uCut.value = 0;
+  renderer.setRenderTarget(refl.rt); renderer.clear(); renderer.render(scene,v); cityU.uCut.value = cut;
+}
+const pass = (m,rt) => { quad.material=m; renderer.setRenderTarget(rt); renderer.render(Q,qCam); };
+let frameNo = 0, shadowDirty = true;
+function draw(){
+  frameNo++; if (frameNo<4 || shadowDirty) renderer.shadowMap.needsUpdate = true; shadowDirty = false;   // 有人走動才重算陰影
+  if (refl.on) renderReflection();
+  if (post.on){
+    renderer.setRenderTarget(post.rt); renderer.clear(); renderer.render(scene,cam); post.rt.depthBuffer=post.rt.stencilBuffer=false;   // 之後只解析顏色，省顯示卡
+    let src = post.rt; post.mips.forEach((m,i)=>{ downM.uniforms.t.value=src.texture; downM.uniforms.px.value.set(1/src.width,1/src.height); downM.uniforms.first.value=i?0:1; pass(downM,m); src=m; });
+    for (let i=post.mips.length-1;i>0;i--){ const a=post.mips[i]; upM.uniforms.t.value=a.texture; upM.uniforms.px.value.set(1/a.width,1/a.height); pass(upM,post.mips[i-1]); }
+    outM.uniforms.t.value=post.rt.texture; outM.uniforms.b.value=post.mips[0].texture; pass(outM,null);
+  } else { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene,cam); }
+  renderer.render(overlay,cam);
+}
+
+/* ---------------- 日夜 ---------------- */
+let daylight = false;
+function setLighting(day){
+  daylight = !!day; skyU.uDay.value = day?1:0; if (day && !ENV.day) ENV.day = makeEnv(true); scene.environment = day?ENV.day:ENV.night;
+  hemi.color.set(day?"#e6f0ff":"#8fa9ff"); hemi.groundColor.set(day?"#8d8577":"#2c2233"); hemi.intensity = day?.75:.5;
+  sun.color.set(day?"#fff1d8":"#dfe6ff"); sun.intensity = day?1.9:.72; cubeLight.intensity = day?1.2:2.8;
+  refl.U.uK.value = day?.30:.62; outM.uniforms.uE.value = day?.78:.98; outM.uniforms.uB.value = day?.12:.26;
+  if (!HDR){ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = day?.9:1.2; }
+  const b = document.getElementById("lightingToggle"); b.innerHTML = day ? "🌙 夜間場景" : "☀️ 日間場景"; b.setAttribute("aria-pressed", String(day)); poke();
+  try { localStorage.setItem("office-day", day?"1":"0"); } catch(e){}
+}
+document.getElementById("lightingToggle").addEventListener("click",()=>setLighting(!daylight));
+
+/* ---------------- 動畫 ---------------- */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let nearG = 0;
+const damp = (a,b,k) => a+(b-a)*k;
+function moveChar(m, c, dt, t){
+  const R = rooms[m.id], want = c.st.s==="work" ? "seat" : c.st.s==="warn" ? "hold" : "ring", b = c.b, p = c.g.position;
+  if (c.mode==="new" || reduce){ if (want==="seat"){ p.copy(R.seat); c.g.rotation.y=R.yaw; c.mode="seat"; c.sit=1; c.y=FY; } else { p.copy(ringPos(c.home,c.r)); c.g.rotation.y=Math.atan2(-p.x,-p.z); c.mode="ring"; c.sit=0; c.y=0; } c.path=[]; }
+  else if (want==="seat" && c.mode!=="seat" && c.mode!=="toSeat"){ c.path = c.mode==="toRing" && c.path.length>0 && p.distanceTo(R.center)<9 ? [R.beside,R.seat] : route(c,m.id,true); c.mode="toSeat"; }
+  else if (want==="ring" && (c.mode==="seat"||c.mode==="toSeat")){ c.path = p.distanceTo(R.center)<9 ? route(c,m.id,false) : arc(Math.atan2(p.z,p.x),c.home,c.r); c.mode="toRing"; }
+  if (c.mode==="ring" && want==="ring" && !reduce){ c.wait-=dt; if (c.wait<=0 && !c.path.length){ const a=c.home+(Math.random()-.5)*.62; c.path=arc(Math.atan2(p.z,p.x),a,c.r); c.wait=6+Math.random()*9; } }
+  let moving=false;
+  if (c.path.length && want!=="hold"){
+    if (c.sit>.35) c.sit=Math.max(0,c.sit-dt*2.4);
+    else { const g=c.path[0], dx=g.x-p.x, dz=g.z-p.z, d=Math.hypot(dx,dz), sp=c.mode==="ring"?2.3:6.2; c.sit=Math.max(0,c.sit-dt*2.4);
+      if (d<.12){ c.path.shift(); if (!c.path.length){ if (c.mode==="toSeat") c.mode="seat"; else if (c.mode==="toRing") c.mode="ring"; } }
+      else { moving=true; const s=Math.min(d,sp*dt); p.x+=dx/d*s; p.z+=dz/d*s; c.g.rotation.y+=angDiff(c.g.rotation.y,Math.atan2(dx,dz))*Math.min(1,dt*9); c.walk+=dt*(c.mode==="ring"?5.2:9.5); } }
+  }
+  if (c.mode==="seat"){ c.sit=reduce?1:Math.min(1,c.sit+dt*1.8); c.g.rotation.y+=angDiff(c.g.rotation.y,R.yaw)*Math.min(1,dt*7); }
+  else if (!moving && !reduce){ const f=Math.atan2(-p.x,-p.z); if (c.mode==="ring") c.g.rotation.y+=angDiff(c.g.rotation.y,f)*Math.min(1,dt*2.4); }
+  const l=V3(p.x,0,p.z).applyMatrix4(R.inv), on=Math.abs(l.x)<RW/2+.4&&Math.abs(l.z)<RD/2+.4; c.y=damp(c.y,on?FY:0,Math.min(1,dt*10)); p.y=c.y; c.sc=damp(c.sc||(on?1.08:1.38),on?1.08:1.38,Math.min(1,dt*5)); c.g.scale.setScalar(c.sc);
+  if (moving||(c.sit>.01&&c.sit<.99)) shadowDirty=true;
+  const k=c.sit, sw=moving?Math.sin(c.walk)*.55:0, bl=Math.min(1,dt*10);
+  b.root.position.y=SEAT_DROP*k+(moving?Math.abs(Math.cos(c.walk))*.06:0); b.torso.rotation.x=.07*k; b.torso.rotation.z=moving?Math.sin(c.walk)*.02:0;
+  for (let i=0;i<2;i++){ const s=i?-1:1, type=k>.9&&!reduce?Math.sin(t/(i?120:105)+i)*.05:0;
+    b.legs[i].rotation.x=damp(b.legs[i].rotation.x,-1.5*k+sw*s,bl); b.shin[i].rotation.x=damp(b.shin[i].rotation.x,1.5*k+(moving?Math.max(0,-Math.cos(c.walk+(i?Math.PI:0)))*.75:0),bl);
+    b.arms[i].rotation.x=damp(b.arms[i].rotation.x,-.72*k-sw*s*.75+(k?0:Math.sin(t/900+i)*.02),bl); b.fore[i].rotation.x=damp(b.fore[i].rotation.x,-.86*k-(moving?.35:.10)+type,bl); }
+  b.head.rotation.y=reduce?0:Math.sin(t/2300+c.r*9)*(k?.12:.3); b.head.rotation.x=.08*k;
+  c.tag.sp.position.set(p.x,p.y+4.35*c.sc+.9-nearG*.75+SEAT_DROP*k*1.05,p.z); c.tag.sp.material.opacity = c.st.s==="warn"&&!reduce?(Math.sin(t/160)>0?1:.5):1;
+}
+let last = performance.now(), lastDraw = 0, ema = 16, slow = 0, lastRaf = last, bootAt = last;
+function tick(t){
+  requestAnimationFrame(tick);
+  const raf = t-lastRaf; lastRaf = t; if (document.body.classList.contains("cal")){ last=t; return; }      // 看其他分頁時暫停 3D，省電
+  if (raf<400 && t-bootAt>5000){ ema=ema*.96+raf*.04; if (ema>52){ slow+=raf; if (slow>3000 && quality<3){ quality++; slow=0; ema=30; } } else slow=0; }
+  if (t>activeUntil && t-lastDraw<30) return;                     // 沒有操作時約 30 張/秒，把電腦留給交易程式
+  lastDraw = t; const dt = Math.min(.06,Math.max(0,(t-last)/1000)); last = t; resize();
+  const k = reduce?1:1-Math.pow(.0025,dt);
+  target.lerp(camGoal,k); zoom=damp(zoom,zoomGoal,k); orbitYaw=damp(orbitYaw,yawGoal,k); orbitPitch=damp(orbitPitch,pitchGoal,k);
+  const r=baseDist/zoom, hz=Math.cos(orbitPitch)*r; cam.position.set(target.x+Math.sin(orbitYaw)*hz,target.y+Math.sin(orbitPitch)*r,target.z+Math.cos(orbitYaw)*hz); cam.lookAt(target); cam.updateMatrixWorld();
+  cityU.uCut.value = Math.max(0,r-46); cityU.uT.value = reduce?0:t/1000%600;
+  const near = Math.max(0,Math.min(1,(zoom-1.5)/.8)), sc = 1-near*.42; nearG = near; for (const m of TEAM){ signs[m.id].sp.scale.set(SIGN*sc,SIGN*.4219*sc,1); signs[m.id].sp.material.opacity = 1-near*(selected===m.id?0:selected?.85:.5); moveChar(m,chars[m.id],dt,t); const q=1-near*.48; chars[m.id].tag.sp.scale.set(11.05*q,2.38*q,1); }
+  const lamp = rooms.risk.g.userData.lamp; lamp.material.color.copy(lin("#ff9f1c", S.risk&&S.risk.s==="warn" ? (Math.sin(t/160)>0||reduce?4.5:.4) : 1.6));
+  draw();
+}
+let savedDay = false; try { savedDay = localStorage.getItem("office-day")==="1"; } catch(e){}
+setLighting(savedDay); resize(); paint(); poke(3000); requestAnimationFrame(tick);
+setTimeout(()=>document.getElementById("viewHint").classList.add("off"), 9000);
+}
+
+/* ---------------- 辦公室 / 交易月曆 / 選股名單 切換 ---------------- */
+(function(){
+  const hud = document.getElementById("hud");
+  const VIEWS = {cal: {el: "calView", src: "calendar.html?embed=1", title: "交易月曆", hash: "#calendar"},
+                 list: {el: "listView", src: "watchlist.html?embed=1", title: "選股名單", hash: "#watchlist"},
+                 pool: {el: "poolView", src: "strategies.html?embed=1", title: "策略池", hash: "#strategies"}};
+  function place(){ const t = Math.ceil(hud.getBoundingClientRect().bottom + 10) + "px";
+    for (const k in VIEWS) document.getElementById(VIEWS[k].el).style.top = t; }
+  function show(v){
+    const V = VIEWS[v];
+    if (V){
+      const box = document.getElementById(V.el);
+      if (!box.firstChild){ const f = document.createElement("iframe"); f.src = V.src; f.title = V.title; box.appendChild(f); }
+    }
+    document.body.classList.toggle("cal", !!V);                 // 任何一個頁面打開時都暫停 3D
+    for (const k in VIEWS) document.body.classList.toggle("v-" + k, k === v);
+    for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", b.dataset.view === v);
+    if (V) place();
+    history.replaceState(null, "", V ? V.hash : location.pathname + location.search);
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) show(b.dataset.view); });
+  addEventListener("resize", () => { if (document.body.classList.contains("cal")) place(); });
+  if (location.hash === "#calendar") show("cal");
+  if (location.hash === "#watchlist") show("list");
+  if (location.hash === "#strategies") show("pool");
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>當沖團隊辦公室</title>
+<meta name="claude:search" content="一間 3D 等角視角的夜景交易辦公室，六位 Q 版成員各有自己的房間：盤前研究、選股、策略指揮、模擬交易、風控、檢討研發。成員依當沖系統的即時狀態走回座位工作、閒逛或停下來等人處理，中央大螢幕顯示盤勢階段、損益與額度。可點選成員或房間查看詳細狀態，也能拖動時間軸觀看示範的一天。">
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#141b23;--line:rgba(205,174,116,.24);--ink:#f4f0e8;--mute:#a9b0b8;--red:#e45b61;--jade:#43b88d;--work:#d5b477;--warn:#f2c66d;--gold:#d5b477}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 12%,#1b2731 0%,#0b1118 55%,#080c11 100%);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--work)}button:focus-visible,input:focus-visible{outline:2px solid var(--work);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>
+
+/* OFFICE 3.2 PREMIUM — restrained glass, layered depth, accessible controls */
+:root{
+  --gold-hi:#f0d7a7;
+  --gold-soft:rgba(213,180,119,.16);
+  --glass:rgba(12,22,31,.78);
+  --glass-strong:rgba(12,20,28,.92);
+  --edge:rgba(224,192,132,.34);
+}
+#hud{
+  left:clamp(10px,1.5vw,24px);right:clamp(10px,1.5vw,24px);top:clamp(10px,1.3vw,20px);
+  gap:9px 12px;align-items:center;z-index:5;
+}
+#hud h1{
+  color:#f4dfb8;font-size:clamp(18px,1.6vw,24px);letter-spacing:.075em;
+  text-shadow:0 2px 18px rgba(213,180,119,.22);padding:5px 2px;
+}
+.chip,.seg{
+  background:linear-gradient(145deg,rgba(24,39,50,.92),rgba(9,17,25,.86));
+  border-color:rgba(218,186,126,.28);
+  box-shadow:0 8px 24px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.045);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.chip{padding:6px 12px;font-size:13px}
+.seg{padding:4px;gap:3px}
+.seg button{
+  min-height:36px;padding:5px 13px;border:1px solid transparent;
+  color:#c3cbd0;border-radius:9px;font-size:13px;transition:all .2s ease;
+}
+.seg button:hover{background:rgba(213,180,119,.1);color:#fff;border-color:rgba(213,180,119,.18)}
+.seg button[aria-pressed=true]{
+  background:linear-gradient(135deg,#ecd5a5,#b99154);color:#17212a;
+  box-shadow:0 3px 14px rgba(213,180,119,.22),inset 0 1px rgba(255,255,255,.45);
+}
+#lightingToggle{background:linear-gradient(145deg,rgba(45,53,59,.96),rgba(16,25,33,.9));border:1px solid var(--edge);color:var(--gold-hi)}
+#roster{
+  top:clamp(76px,7.2vw,104px);right:clamp(10px,1.5vw,24px);width:clamp(220px,17vw,276px);
+  padding:12px;background:linear-gradient(155deg,rgba(18,31,41,.88),rgba(8,16,24,.91));
+  border:1px solid rgba(224,192,132,.3);border-radius:18px;
+  box-shadow:0 18px 48px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.05);
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+#roster::before{
+  content:"TEAM STATUS  /  即時狀態";display:block;color:#d8bd8d;font-size:10px;
+  letter-spacing:.16em;padding:2px 9px 8px;border-bottom:1px solid rgba(213,180,119,.16);
+}
+#roster button{
+  position:relative;grid-template-columns:13px 1fr;gap:2px 11px;padding:9px 10px;
+  border:1px solid transparent;border-radius:11px;transition:background .18s,border-color .18s,transform .18s;
+}
+#roster button:hover,#roster button[aria-pressed=true]{
+  background:linear-gradient(100deg,rgba(213,180,119,.14),rgba(255,255,255,.025));
+  border-color:rgba(213,180,119,.2);transform:translateX(-2px);
+}
+#roster i{box-shadow:0 0 12px currentColor}
+#roster small{font-size:12px}
+#nav{
+  bottom:clamp(9px,1.4vw,18px);gap:8px;padding:7px 9px;
+  background:rgba(9,17,25,.68);border:1px solid rgba(213,180,119,.2);
+  border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,.3);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+}
+#nav button{
+  background:linear-gradient(145deg,rgba(30,45,55,.95),rgba(11,19,27,.95));
+  border:1px solid rgba(213,180,119,.2);border-radius:10px;padding:7px 13px;
+  color:#d9dfe1;box-shadow:inset 0 1px rgba(255,255,255,.04);transition:all .18s ease;
+}
+#nav button:hover{background:rgba(213,180,119,.15);border-color:#d5b477;transform:translateY(-2px)}
+#card{
+  left:clamp(10px,1.5vw,24px);bottom:clamp(68px,7vw,88px);
+  background:linear-gradient(150deg,rgba(21,35,45,.96),rgba(8,16,24,.94));
+  border:1px solid rgba(224,192,132,.34);border-radius:18px;
+  box-shadow:0 22px 60px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+#card h2{color:#f1d9ad;letter-spacing:.04em}
+#card .who{color:#9eabb2}
+#card .x{color:#cdb98f}
+#card dl{line-height:1.7}
+#calView,#listView,#poolView{border-top-color:rgba(213,180,119,.3)}
+@media(max-width:900px){
+  #hud{right:10px;left:10px}
+  #roster{width:208px;right:10px}
+  #hud h1{font-size:18px}
+  .seg button{padding:4px 9px;font-size:12px}
+}
+@media(max-width:760px){
+  #hud{gap:6px 7px;top:8px}
+  #hud h1{width:100%;font-size:17px}
+  .chip{font-size:11px;padding:4px 8px}
+  .seg{max-width:100%;overflow-x:auto}
+  .seg button{font-size:11px;min-height:32px;padding:3px 8px}
+  #roster{display:none}
+  #nav{max-width:calc(100% - 16px);bottom:8px;gap:5px;padding:5px}
+  #nav button{font-size:12px;padding:6px 9px;min-height:34px}
+  #card{bottom:58px;left:8px;width:min(340px,calc(100% - 16px));padding:12px}
+}
+
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}
+#hud{position:fixed;left:16px;top:14px;right:16px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;pointer-events:none}
+#hud>*{pointer-events:auto}
+#hud h1{font-size:22px;line-height:1.1;margin:0;font-weight:700;letter-spacing:.02em}
+.chip{display:inline-flex;align-items:center;gap:6px;background:rgba(19,35,42,.86);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;white-space:nowrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+#need.on{border-color:var(--warn);color:var(--warn)}
+#need.on .dot{background:var(--warn);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.seg{display:inline-flex;background:rgba(19,35,42,.86);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;border-radius:999px;min-height:34px;padding:4px 14px;background:transparent;font-size:14px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--work);color:#06131a;font-weight:700}
+#calView,#listView,#poolView{position:fixed;left:0;right:0;bottom:0;top:64px;display:none;background:var(--bg);border-top:1px solid var(--line)}
+#calView iframe,#listView iframe,#poolView iframe{width:100%;height:100%;border:0;display:block;background:var(--bg)}
+body.v-cal #calView,body.v-list #listView,body.v-pool #poolView{display:block}
+body.cal #stage{visibility:hidden}
+body.cal #roster,body.cal #nav,body.cal #card,body.cal #demo{display:none!important}
+#demo{display:none;gap:8px;align-items:center}
+#demo.on{display:inline-flex}
+#demo input{width:min(46vw,260px);accent-color:var(--work)}
+#lightingToggle{pointer-events:auto;cursor:pointer;background:rgba(18,27,36,.88);border-color:rgba(213,180,119,.34);color:#f0d7a7}
+#lightingToggle:hover{background:rgba(213,180,119,.16)}
+</style>
+<div id="stage" aria-label="3D 辦公室，可點選成員或房間"></div>
+<header id="hud">
+  <h1>當沖團隊辦公室</h1>
+  <span class="chip" id="phase"><span class="dot"></span><b id="phaseTxt">—</b><span id="clock"></span></span>
+  <span class="chip" id="src"><span class="dot"></span><span id="srcTxt">讀取中</span></span>
+  <span class="chip" id="need"><span class="dot"></span>需要你 <b id="needN">0</b></span>
+  <span class="seg" role="group" aria-label="切換畫面"><button data-view="office" aria-pressed="true">🏢 辦公室</button><button data-view="cal" aria-pressed="false">📅 交易月曆</button><button data-view="list" aria-pressed="false">📋 選股名單</button><button data-view="pool" aria-pressed="false">🃏 策略池</button></span>
+  <button class="chip" id="lightingToggle" type="button" aria-pressed="false" title="切換日間／夜間場景">☀️ 日間場景</button>
+  <span class="chip" id="demo"><label for="demoT">示範時間</label><input id="demoT" type="range" min="420" max="930" step="1" value="632"><b id="demoTxt"></b></span>
+</header>
+
+<style>
+#roster{position:fixed;right:16px;top:70px;width:250px;background:rgba(19,35,42,.9);border:1px solid var(--line);border-radius:14px;padding:10px;display:grid;gap:4px}
+#roster button{display:grid;grid-template-columns:12px 1fr;gap:2px 10px;text-align:left;border:0;background:transparent;padding:8px;border-radius:10px;min-height:44px}
+#roster button:hover,#roster button[aria-pressed=true]{background:#1b3039}
+#roster i{width:12px;height:12px;border-radius:50%;grid-row:span 2;margin-top:5px}
+#roster small{color:var(--mute);font-size:13px;grid-column:2}
+#roster .s-work small{color:var(--work)}
+#roster .s-warn small{color:var(--warn)}
+#nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:6px;max-width:calc(100% - 32px);overflow-x:auto;padding:4px}
+#nav button{background:rgba(19,35,42,.9);flex:none;font-size:14px}
+#card{position:fixed;left:16px;bottom:72px;width:min(360px,calc(100% - 32px));background:rgba(19,35,42,.95);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:none}
+#card.on{display:block}
+#card h2{font-size:18px;margin:0 0 2px}
+#card .who{color:var(--mute);font-size:14px;margin-bottom:8px}
+#card .st{font-weight:700;margin-bottom:8px}
+#card .st.work{color:var(--work)}#card .st.warn{color:var(--warn)}#card .st.idle{color:var(--mute)}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+#card dt{color:var(--mute)}#card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#card .up{color:var(--red)}#card .down{color:var(--jade)}
+#card .x{position:absolute;right:8px;top:8px;min-height:36px;border:0;background:transparent;font-size:18px}
+#card p{margin:8px 0 0;font-size:14px;color:var(--mute)}
+@media (max-width:760px){#roster{display:none}#card{bottom:70px}#lightingToggle{font-size:12px;min-height:34px;padding:4px 9px}}
+</style>
+<aside id="roster" aria-label="成員狀態"></aside>
+<nav id="nav" aria-label="房間"></nav>
+<section id="calView" aria-label="交易月曆"></section>
+<section id="listView" aria-label="選股名單"></section>
+<section id="poolView" aria-label="策略池"></section>
+<section id="card" aria-live="polite"><button class="x" id="cardX" aria-label="關閉">×</button><div id="cardBody"></div></section>
+
+<script src="./libs/three.min.js"></script>
+<script>
+{
+/* ---------------- 團隊與房間 ---------------- */
+const TEAM = [
+  {id:"research", room:"研究室", title:"盤前研究員", name:"曉晨", color:"#f08a5d", desk:"#3b4f5a"},
+  {id:"picker",   room:"選股室", title:"選股員",     name:"秋實", color:"#f6c453", desk:"#44505a"},
+  {id:"command",  room:"指揮室", title:"策略指揮",   name:"定遠", color:"#8ec5ff", desk:"#3c4a63"},
+  {id:"trader",   room:"交易室", title:"模擬交易員", name:"疾風", color:"#e5484d", desk:"#4a3b46"},
+  {id:"risk",     room:"風控室", title:"風控官",     name:"守一", color:"#ff9f1c", desk:"#4d4636"},
+  {id:"review",   room:"檢討室", title:"檢討與研發", name:"明鏡", color:"#2fb889", desk:"#2f4d47"},
+];
+const QUOTA_DEFAULT = 2000000, LOSS_LIMIT = 40000;
+
+/* ---------------- 讀本機狀態檔（每 3 秒） ---------------- */
+window.OFFICE = window.OFFICE || {};
+const FILES = ["supervisor","feed","engine","report","watchlist","picker"];
+function loadOnce(){
+  for (const f of FILES){
+    const s = document.createElement("script");
+    s.src = "../data/office/" + f + ".js?t=" + Date.now();
+    s.onload = s.onerror = () => s.remove();
+    document.head.appendChild(s);
+  }
+}
+loadOnce(); setInterval(loadOnce, 3000);
+
+function liveData(){
+  const O = window.OFFICE, now = Date.now();
+  const fresh = k => O[k] && O[k].at && (now - new Date(O[k].at).getTime()) < 15*60*1000;
+  return FILES.some(fresh) ? O : null;
+}
+
+/* ---------------- 時間與階段 ---------------- */
+function phaseOf(min, dow){
+  if (dow === 0 || dow === 6) return {k:"closed", t:"休市"};
+  if (min < 450) return {k:"wait", t:"待命"};
+  if (min < 540) return {k:"pre", t:"盤前"};
+  if (min < 810) return {k:"open", t:"盤中"};
+  if (min < 900) return {k:"post", t:"盤後"};
+  return {k:"done", t:"收工"};
+}
+const hhmm = m => String(Math.floor(m/60)).padStart(2,"0") + ":" + String(m%60).padStart(2,"0");
+const money = v => (v>0?"+":"") + Math.round(v).toLocaleString("zh-TW");
+
+/* ---------------- 示範資料：依時間合成一天 ---------------- */
+function demoData(min){
+  const t = Math.max(0, Math.min(1, (min-545)/(805-545)));
+  const trades = min < 545 ? 0 : Math.round(14*t);
+  const net = min < 545 ? 0 : Math.round(9200*Math.sin(t*5.2) - 3200*t + 5600*t*t);
+  const quota = Math.min(1980000, trades*96000);
+  const opens = (min>=545 && min<805) ? [
+    {sym:"2471", side:"多", qty:1, avg:76.2, last:76.2+0.4*Math.sin(min/7)},
+    {sym:"1802", side:"空", qty:1, avg:60.1, last:60.1-0.3*Math.cos(min/9)},
+    ...(t>0.45?[{sym:"6770", side:"多", qty:1, avg:47.3, last:47.3+0.2*Math.sin(min/5)}]:[])
+  ] : [];
+  return {
+    demo:true,
+    supervisor:{phase: min<530?"start": min<=815?"running":"done", message:""},
+    feed:{connected: !(min>=661 && min<664), ready:true, symbols:38, seconds_since_tick: (min>=661&&min<664)?150:2, reconnects: min>=664?1:0, ticks: Math.max(0,(min-540)*310)},
+    engine:{trades, net, quota_used:quota, quota:QUOTA_DEFAULT, open:opens, halted:false, rejected: Math.round(6*t),
+            recent: trades? [{sym:"2471", side:"多", entry:75.8, exit:76.9, why:"停利", pnl:860},{sym:"1802", side:"空", entry:60.4, exit:60.7, why:"假突破出場", pnl:-520}]:[]},
+    report: min>=815 ? {day:"示範日", net, trades, win_rate:.43, month_net: net+12800, month_days:6} : null
+  };
+}
+
+/* ---------------- 每位成員的狀態 ---------------- */
+function statusAll(min, dow, D){
+  const ph = phaseOf(min, dow).k, sup = D.supervisor||{}, fd = D.feed||{}, en = D.engine||{}, rp = D.report;
+  const S = {};
+  const idle = (txt) => ({s:"idle", txt});
+  const stale = fd.seconds_since_tick > 120 || fd.connected === false;
+  const blocked = sup.phase === "login_blocked" || sup.phase === "failed";
+  const quota = en.quota || QUOTA_DEFAULT, used = en.quota_used || 0;
+
+  S.research = ph==="pre" ? {s:"work", txt:"整理隔夜盤勢"} : idle(ph==="open"?"盯大盤":"待命");
+  const wls = ((D.watchlist||{}).lists||[]).slice().sort((a,b)=>b.for_day.localeCompare(a.for_day)), wl = wls[0];
+  const pk = D.picker||{};
+  S.picker = pk.phase==="working" ? {s:"work", txt:"收盤後選股中"}
+           : ph==="pre" ? {s:"work", txt:`觀察名單 ${fd.symbols||(wl&&wl.count)||"—"} 檔`}
+           : wl ? idle(`${wl.for_day.slice(5).replace("-","/")} 名單 ${wl.count} 檔`)
+           : idle(fd.symbols?`名單 ${fd.symbols} 檔`:"待命");
+  S.command = blocked ? {s:"warn", txt: sup.phase==="login_blocked"?"群益登入被拒":"程式停止"}
+            : (sup.phase==="running"||sup.phase==="start") && (ph==="pre"||ph==="open") ? {s:"work", txt:`卡 ${en.card||"A 量價轉折"} 運作中`}
+            : sup.phase==="restarting" ? {s:"warn", txt:"程式重啟中"} : idle("待命");
+  S.trader = ph==="open" && sup.phase!=="done" ? (stale ? {s:"warn", txt:"行情中斷"} : {s:"work", txt:`${en.card||"卡A"}・持倉 ${(en.open||[]).length} 檔・今日 ${en.trades||0} 筆`}) : idle(en.trades?`${en.card||"卡A"}・今日 ${en.trades} 筆`:"待命");
+  const lossWarn = (en.net||0) <= -0.75*LOSS_LIMIT, quotaWarn = used >= 0.9*quota;
+  S.risk = en.halted ? {s:"warn", txt:"已停機："+(en.halt_reason||"")}
+         : ph==="open" && (lossWarn||quotaWarn) ? {s:"warn", txt: lossWarn?"接近單日虧損上限":"額度快用完"}
+         : ph==="open" ? {s:"work", txt:`額度 ${Math.round(used/10000)}/${Math.round(quota/10000)} 萬`} : idle("待命");
+  S.review = ph==="post" ? {s:"work", txt: rp?`日報完成 ${money(rp.net)}`:"整理今日交易"}
+           : ph==="closed" ? {s:"work", txt:"週末研發"} : idle(rp?`今日 ${money(rp.net)}`:"待命");
+  return S;
+}
+
+function details(id, D){
+  const fd = D.feed||{}, en = D.engine||{}, rp = D.report, sup = D.supervisor||{};
+  const quota = en.quota || QUOTA_DEFAULT;
+  const cls = v => v>0?"up":v<0?"down":"";
+  const row = (k, v, c="") => `<dt>${k}</dt><dd class="${c}">${v}</dd>`;
+  if (id==="research") return [row("工作時段","07:30–08:15"), row("負責","隔夜美股、台指期夜盤、新聞")];
+  if (id==="picker"){
+    const wls = ((D.watchlist||{}).lists||[]).slice().sort((a,b)=>b.for_day.localeCompare(a.for_day)), wl = wls[0];
+    if (!wl) return [row("觀察名單", (fd.symbols||"—")+" 檔"), row("來源","data/watchlist.txt"), row("下次選股","收盤後約 13:40")];
+    return [row("最新名單", esc(wl.for_day)), row("檔數", `${wl.count} 檔（自動 ${wl.auto}、自選 ${wl.extra}）`),
+            row("行情日", esc(wl.data_date)), row("全市場掃描", wl.universe.toLocaleString("zh-TW")+" 檔")];
+  }
+  if (id==="command") return [row("盤中模擬", esc("卡 "+(en.card||"A 量價轉折"))), row("影子紀錄","卡 A、B、D、S3、S3-2 等"), row("程式狀態", esc(sup.phase||"—")), row("重連次數", fd.reconnects??"—")];
+  if (id==="trader"){
+    const op = (en.open||[]).map(p=>{const u=(p.last-p.avg)*(p.side==="多"?1:-1)*1000*p.qty;return row(`${esc(p.sym)} ${esc(p.side)} ${p.qty} 張`, `${p.avg.toFixed(2)} → ${p.last.toFixed(2)}`, cls(u));});
+    return [row("執行策略", esc("卡 "+(en.card||"A 量價轉折")+"（模擬）")), row("今日交易", (en.trades||0)+" 筆"), row("今日損益", money(en.net||0), cls(en.net||0)), row("行情", fd.connected===false?"斷線":`${fd.seconds_since_tick??"—"} 秒前更新`), ...op];
+  }
+  if (id==="risk") return [row("今日額度", `${Math.round((en.quota_used||0)).toLocaleString("zh-TW")} / ${quota.toLocaleString("zh-TW")}`),
+    row("單日虧損上限", "−"+LOSS_LIMIT.toLocaleString("zh-TW")), row("今日損益", money(en.net||0), cls(en.net||0)),
+    row("被風控擋下", (en.rejected||0)+" 次"), row("停機", en.halted?"是":"否")];
+  if (id==="review") return rp ? [row("日期", esc(rp.day)), row(esc("卡 "+(rp.card||"A")+" 今日損益"), money(rp.net), cls(rp.net)), row(esc("卡 "+(rp.card||"A")+" 交易"), rp.trades+" 筆"),
+    row("勝率", Math.round((rp.win_rate||0)*100)+"%"), row(`盤中模擬本月（${rp.month_days} 天）`, money(rp.month_net), cls(rp.month_net))]
+    : [row("今日日報","收盤後產生")];
+  return [];
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ---------------- 3D 場景 ---------------- */
+const stage = document.getElementById("stage");
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputEncoding = THREE.sRGBEncoding; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color("#0a1017");
+scene.fog = new THREE.Fog("#0a1017", 105, 190);
+const cam = new THREE.OrthographicCamera(-1,1,1,-1,-200,400);
+const target = new THREE.Vector3(0,0,0), camGoal = target.clone();
+let zoom = 1, zoomGoal = 1;
+const ISO = new THREE.Vector3(1, 1.05, 1).normalize().multiplyScalar(80);
+function resize(){
+  const w = innerWidth, h = innerHeight, a = w/h;
+  // 寬螢幕看到整層樓；窄螢幕（手機）保持整層樓寬度放得下
+  const k = Math.max(24, 41/a) / zoom;
+  renderer.setSize(w, h);
+  cam.left = -k*a; cam.right = k*a; cam.top = k; cam.bottom = -k;
+  cam.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+
+const hemi = new THREE.HemisphereLight("#e8e0d0", "#18232d", 0.95); scene.add(hemi);
+const sun = new THREE.DirectionalLight("#f4d8a5", 1.15); sun.position.set(-30, 50, 20); scene.add(sun);
+const warmFill=new THREE.PointLight("#d5b477",42,95,2);warmFill.position.set(0,18,0);scene.add(warmFill);
+const coolFill=new THREE.PointLight("#8db8d0",24,85,2);coolFill.position.set(-24,12,-18);scene.add(coolFill);
+let daylight = false;
+const cityWindowMats = [];
+const interiorGlowMats = [];
+function setLighting(day){
+  daylight = !!day;
+  scene.background.set(day ? "#b9c8d0" : "#0a1017");
+  scene.fog.color.set(day ? "#b9c8d0" : "#0a1017");
+  scene.fog.near = day ? 125 : 105; scene.fog.far = day ? 230 : 190;
+  hemi.color.set(day ? "#fff1d7" : "#e8e0d0");
+  hemi.groundColor.set(day ? "#687b82" : "#18232d");
+  hemi.intensity = day ? 1.65 : 1.18;
+  sun.color.set(day ? "#fff0d2" : "#f4d8a5");
+  sun.intensity = day ? 2.0 : 1.15;
+  warmFill.intensity = day ? 18 : 42;
+  coolFill.intensity = day ? 34 : 24;
+  renderer.toneMappingExposure = day ? 1.38 : 1.22;
+  cityWindowMats.forEach(mat => mat.color.set(day ? "#6f8791" : "#f3d58a"));
+  interiorGlowMats.forEach(mat => { mat.opacity = day ? 0.08 : 0.25; });
+  const b = document.getElementById("lightingToggle");
+  if (b){ b.textContent = day ? "🌙 夜間場景" : "☀️ 日間場景"; b.setAttribute("aria-pressed", String(day)); }
+}
+
+// OFFICE 3.5 — PBR material baseline (Three.js r128).
+const M = (c, o={}) => new THREE.MeshStandardMaterial({
+  color:c, metalness:0.16, roughness:0.68, ...o
+});
+
+const box = (w,h,d,c,o) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d), M(c,o));
+
+// Procedural PBR texture maps: locally generated in Canvas, no external image dependency.
+function makeMaterialTexture(kind, base, vein, repeatX=2, repeatY=2){
+  const c=document.createElement("canvas"); c.width=512; c.height=512;
+  const x=c.getContext("2d");
+  x.fillStyle=base; x.fillRect(0,0,512,512);
+  if(kind==="marble"){
+    for(let band=0;band<8;band++){
+      x.beginPath();
+      for(let px=0;px<=512;px+=4){
+        const py=band*76+Math.sin(px*.018+band)*13+Math.sin(px*.047+band*2)*5;
+        if(px===0)x.moveTo(px,py);else x.lineTo(px,py);
+      }
+      x.strokeStyle=vein; x.globalAlpha=.18+(band%3)*.045; x.lineWidth=2+(band%2)*2; x.stroke();
+      x.globalAlpha=1;
+    }
+    for(let i=0;i<70;i++){
+      const px=(i*83)%512, py=(i*137)%512;
+      x.fillStyle="rgba(255,255,255,.025)";x.fillRect(px,py,2,2);
+    }
+  }else if(kind==="wood"){
+    for(let band=0;band<44;band++){
+      const py=band*12;
+      x.beginPath();x.moveTo(0,py);
+      for(let px=0;px<=512;px+=8)x.lineTo(px,py+Math.sin(px*.014+band*.8)*2.8+Math.sin(px*.041+band)*1.1);
+      x.strokeStyle=vein;x.globalAlpha=.13+(band%4)*.025;x.lineWidth=1+(band%3)*.5;x.stroke();x.globalAlpha=1;
+    }
+  }
+  const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;
+  tex.repeat.set(repeatX,repeatY);tex.anisotropy=8;tex.encoding=THREE.sRGBEncoding;
+  return tex;
+}
+const marbleMap=makeMaterialTexture("marble","#343d43","#d5c5a6",3,3);
+const walnutMap=makeMaterialTexture("wood","#4b3023","#d0a06a",2,2);
+const marbleMat=new THREE.MeshStandardMaterial({color:"#d8d4ca",map:marbleMap,metalness:.28,roughness:.3});
+const walnutMat=new THREE.MeshStandardMaterial({color:"#d6b28b",map:walnutMap,metalness:.08,roughness:.48});
+
+
+// 樓板與走道
+const floor = new THREE.Mesh(new THREE.CylinderGeometry(40,40,.72,96),new THREE.MeshStandardMaterial({color:"#9ba2a4",map:marbleMap,metalness:.32,roughness:.34}));floor.position.y=-.36;scene.add(floor);
+const floorInset=new THREE.Mesh(new THREE.CylinderGeometry(35.8,35.8,.035,96),new THREE.MeshStandardMaterial({color:"#182b40",map:marbleMap,metalness:.55,roughness:.38}));floorInset.position.y=.02;scene.add(floorInset);
+const goldTrim=new THREE.Mesh(new THREE.TorusGeometry(38.8,.12,8,128),new THREE.MeshBasicMaterial({color:"#b8945a"}));goldTrim.rotation.x=Math.PI/2;goldTrim.position.y=.08;scene.add(goldTrim);
+const ring = new THREE.Mesh(new THREE.RingGeometry(10.5, 13, 72), new THREE.MeshBasicMaterial({color:"#9a7948"}));
+ring.rotation.x = -Math.PI/2; ring.position.y = 0.02; scene.add(ring);
+const edge = new THREE.Mesh(new THREE.TorusGeometry(40, 0.25, 6, 96), new THREE.MeshBasicMaterial({color:"#b8945a"}));
+edge.rotation.x = Math.PI/2; scene.add(edge);
+// 企業總部中央環形天花光帶與地坪導引線
+const ceilingRing=new THREE.Mesh(new THREE.TorusGeometry(17,.16,8,96),new THREE.MeshBasicMaterial({color:"#c5a36b"}));
+ceilingRing.rotation.x=Math.PI/2;ceilingRing.position.y=8.2;scene.add(ceilingRing);
+const floorGuide=new THREE.Mesh(new THREE.TorusGeometry(16.2,.035,6,96),new THREE.MeshBasicMaterial({color:"#7e8d91",transparent:true,opacity:.5}));
+floorGuide.rotation.x=Math.PI/2;floorGuide.position.y=.055;scene.add(floorGuide);
+
+// OFFICE 3.2 — precision floor inlays, central hub and room wayfinding lights.
+for (const [radius, tube, color, opacity] of [
+  [14.0,.045,"#d6b477",.78],[15.1,.022,"#8aa6b0",.42],[18.4,.028,"#b8945a",.48],
+  [32.8,.035,"#81939b",.28],[36.4,.045,"#c5a36b",.34]
+]){
+  const inlay = new THREE.Mesh(
+    new THREE.TorusGeometry(radius,tube,7,128),
+    new THREE.MeshBasicMaterial({color,transparent:true,opacity})
+  );
+  inlay.rotation.x=Math.PI/2; inlay.position.y=.065; scene.add(inlay);
+}
+const hub = new THREE.Group(); scene.add(hub);
+const hubBase = new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.45,.24,48),
+  new THREE.MeshStandardMaterial({color:"#1b2b35",metalness:.72,roughness:.32}));
+hubBase.position.set(0,.18,0); hub.add(hubBase);
+const hubRing = new THREE.Mesh(new THREE.TorusGeometry(2.75,.075,10,72),
+  new THREE.MeshBasicMaterial({color:"#e1bd7b"}));
+hubRing.rotation.x=Math.PI/2;hubRing.position.y=.34;hub.add(hubRing);
+const hubCore = new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.5,.16,48),
+  new THREE.MeshStandardMaterial({color:"#31424b",metalness:.65,roughness:.28}));
+hubCore.position.y=.36;hub.add(hubCore);
+const hubLight = new THREE.PointLight("#d9b979",12,13,2);hubLight.position.set(0,2.4,0);hub.add(hubLight);
+for(let marker=0;marker<6;marker++){
+  const a=marker/6*Math.PI*2+Math.PI/6;
+  const x=Math.cos(a)*19.1,z=Math.sin(a)*19.1;
+  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.18,16),
+    new THREE.MeshStandardMaterial({color:"#26343d",metalness:.55,roughness:.4}));
+  plinth.position.set(x,.13,z);scene.add(plinth);
+  const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.06,16),
+    new THREE.MeshBasicMaterial({color:["#f08a5d","#f6c453","#8ec5ff","#e5484d","#ff9f1c","#2fb889"][marker]}));
+  beacon.position.set(x,.25,z);scene.add(beacon);
+}
+
+
+// 遠方城市夜景
+const city = new THREE.Group(); scene.add(city);
+
+// OFFICE 3.3 — layered skyline architecture.
+const skyline = new THREE.Group(); scene.add(skyline);
+for(let i=0;i<22;i++){
+  const a=(i/22)*Math.PI*2+0.12, r=63+(i%4)*3;
+  if(Math.cos(a)+Math.sin(a)>-0.2) continue;
+  const h=15+(i*17%25), w=5.2+(i%3)*1.5, d=5.5+(i%4)*.8;
+  const x=Math.cos(a)*r, z=Math.sin(a)*r;
+  const towerMat=new THREE.MeshStandardMaterial({
+    color:i%3===0?"#263e48":"#172d37",metalness:.62,roughness:.34,
+    transparent:true,opacity:.94
+  });
+  const towerBody=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),towerMat);
+  towerBody.position.set(x,h/2-8,z);skyline.add(towerBody);
+  const podium=new THREE.Mesh(new THREE.BoxGeometry(w*1.22,2.4,d*1.18),
+    new THREE.MeshStandardMaterial({color:"#26353c",metalness:.55,roughness:.42}));
+  podium.position.set(x,-6.8,z);skyline.add(podium);
+  const crown=new THREE.Mesh(new THREE.BoxGeometry(w*1.06,.35,d*1.06),
+    new THREE.MeshBasicMaterial({color:"#c5a36b",transparent:true,opacity:.72}));
+  crown.position.set(x,h-7.7,z);skyline.add(crown);
+  // Front-facing vertical glass strips and horizontal illuminated floor bands.
+  for(let col=0;col<3;col++){
+    const mullion=new THREE.Mesh(new THREE.BoxGeometry(.045,h*.86,.045),
+      new THREE.MeshBasicMaterial({color:"#7896a0",transparent:true,opacity:.38}));
+    mullion.position.set(x-w*.34+col*w*.34,h/2-8,z-d/2-.035);skyline.add(mullion);
+  }
+  for(let floorBand=0;floorBand<Math.floor(h/3);floorBand++){
+    const bandMat=new THREE.MeshBasicMaterial({
+      color:(i+floorBand)%4===0?"#f0d49a":"#8ab7c3",
+      transparent:true,opacity:(i+floorBand)%4===0?.48:.22
+    });
+    const band=new THREE.Mesh(new THREE.BoxGeometry(w*.88,.035,.035),bandMat);
+    band.position.set(x,-7+floorBand*2.7,z-d/2-.06);skyline.add(band);
+  }
+}
+for (let i=0;i<64;i++){
+  const a = i/64*Math.PI*2, r = 58 + (i*37%11), h = 6 + (i*53%23);
+  if (Math.cos(a) + Math.sin(a) > -0.35) continue;   // 只放在遠方（鏡頭背面），不擋到辦公室
+  const b = box(5, h, 5, "#13262d"); b.position.set(Math.cos(a)*r, h/2-8, Math.sin(a)*r); city.add(b);
+  for (let j=0;j<3;j++){
+    const winMat = new THREE.MeshBasicMaterial({color: (i+j)%3?"#f3d58a":"#9fd4ff"});
+    cityWindowMats.push(winMat);
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(0.8,0.6), winMat);
+    w.position.set(b.position.x*0.985, 2+j*2.4+(i%4)-8, b.position.z*0.985); w.lookAt(0, w.position.y, 0); city.add(w);
+  }
+}
+
+
+// OFFICE 3.3 — panoramic glass perimeter and structural fins.
+const perimeter=new THREE.Group();scene.add(perimeter);
+for(let i=0;i<36;i++){
+  const a=i/36*Math.PI*2, r=39.2;
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(6.7,5.2,.075),
+    new THREE.MeshPhysicalMaterial({color:"#9fc5d0",transparent:true,opacity:.075,
+      metalness:.22,roughness:.18,side:THREE.DoubleSide}));
+  panel.position.set(Math.cos(a)*r,2.75,Math.sin(a)*r);
+  panel.rotation.y=-a+Math.PI/2;perimeter.add(panel);
+  const fin=new THREE.Mesh(new THREE.BoxGeometry(.12,5.6,.18),
+    new THREE.MeshStandardMaterial({color:"#b99a68",metalness:.78,roughness:.26}));
+  fin.position.set(Math.cos(a)*r,2.85,Math.sin(a)*r);
+  fin.rotation.y=-a+Math.PI/2;perimeter.add(fin);
+}
+// 中央行情大螢幕
+function canvasTex(w, h){ const c = document.createElement("canvas"); c.width=w; c.height=h; const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return {c, x:c.getContext("2d"), t}; }
+const tower = new THREE.Group(); scene.add(tower);
+const base = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 7.5, 1, 6), M("#24404a")); base.position.y = 0.5; tower.add(base);
+const pillar = box(8.4, 10, 8.4, "#162a31"); pillar.position.y = 6; tower.add(pillar);
+const screens = [];
+for (let i=0;i<4;i++){
+  const st = canvasTex(512, 512);
+  const p = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 7.8), new THREE.MeshBasicMaterial({map:st.t}));
+  const a = i*Math.PI/2 + Math.PI/4;
+  p.position.set(Math.sin(a)*4.25, 6.2, Math.cos(a)*4.25); p.rotation.y = a; tower.add(p);
+  screens.push(st);
+}
+// 桌型擺放：讓大螢幕四面朝外（旋轉 45° 讓等角視角看得到兩面）
+pillar.rotation.y = Math.PI/4;
+
+function drawScreens(ph, D, clock){
+  const en = D.engine||{}, net = en.net||0, quota = en.quota||QUOTA_DEFAULT, used = en.quota_used||0;
+  for (const [i, s] of screens.entries()){
+    const x = s.x; x.fillStyle = "#0a1418"; x.fillRect(0,0,512,512);
+    x.fillStyle = "#123038"; x.fillRect(16,16,480,480);
+    x.fillStyle = "#9fb3b4"; x.font = "500 34px 'Noto Sans TC', sans-serif"; x.fillText(i%2? "今日損益":"盤勢階段", 40, 84);
+    if (i%2){
+      x.fillStyle = net>0?"#e5484d":net<0?"#2fb889":"#eef3f1"; x.font = "700 96px 'Noto Sans TC', sans-serif";
+      x.fillText(money(net), 40, 210);
+      x.fillStyle = "#9fb3b4"; x.font = "500 30px 'Noto Sans TC', sans-serif"; x.fillText("額度", 40, 300);
+      x.fillStyle = "#24464f"; x.fillRect(40, 320, 432, 34);
+      x.fillStyle = used/quota>=.9?"#ffc83d":"#5aa9ff"; x.fillRect(40, 320, 432*Math.min(1, used/quota), 34);
+      x.fillStyle = "#eef3f1"; x.font = "500 30px 'Noto Sans TC', sans-serif";
+      x.fillText(`${Math.round(used/10000)} / ${Math.round(quota/10000)} 萬`, 40, 410);
+      x.fillText(`${en.card||"卡A"} 今日 ${en.trades||0} 筆・持倉 ${(en.open||[]).length} 檔`, 40, 460);
+    } else {
+      x.fillStyle = "#eef3f1"; x.font = "700 120px 'Noto Sans TC', sans-serif"; x.fillText(ph.t, 40, 230);
+      x.font = "500 64px 'Noto Sans TC', sans-serif"; x.fillText(clock, 40, 330);
+      x.fillStyle = "#9fb3b4"; x.font = "500 28px 'Noto Sans TC', sans-serif";
+      x.fillText("09:00 開盤 ・ 13:20 停止新倉 ・ 13:30 收盤", 40, 440);
+    }
+    s.t.needsUpdate = true;
+  }
+}
+
+// 房間
+const ROOM_R = 25, rooms = {}, pickables = [];
+function label(text1, text2, color, w=512, h=160){
+  const s = canvasTex(w, h);
+  const spr = new THREE.Sprite(new THREE.SpriteMaterial({map:s.t, depthTest:false, transparent:true}));
+  spr.renderOrder = 10;
+  spr.userData.draw = (a, b, sub, subColor, on=true) => {
+    const x = s.x; x.clearRect(0,0,w,h);
+    x.fillStyle = "rgba(11,21,25,.86)"; const r = 22;
+    x.beginPath(); x.roundRect ? x.roundRect(6,6,w-12,h-12,r) : x.rect(6,6,w-12,h-12); x.fill();
+    x.strokeStyle = color; x.lineWidth = 4; x.stroke();
+    x.textAlign = "center"; x.fillStyle = "#9fb3b4"; x.font = "500 34px 'Noto Sans TC', sans-serif"; x.fillText(a, w/2, 52);
+    x.fillStyle = "#eef3f1"; x.font = "700 46px 'Noto Sans TC', sans-serif"; x.fillText(b, w/2, sub?104:112);
+    if (sub && on){ x.fillStyle = subColor; x.font = "700 30px 'Noto Sans TC', sans-serif"; x.fillText(sub, w/2, 142); }
+    s.t.needsUpdate = true;
+  };
+  spr.userData.draw(text1, text2);
+  return spr;
+}
+TEAM.forEach((m, i) => {
+  const a = i/TEAM.length*Math.PI*2 + Math.PI/6;
+  const g = new THREE.Group(); g.position.set(Math.cos(a)*ROOM_R, 0, Math.sin(a)*ROOM_R); g.rotation.y = -a + Math.PI/2; scene.add(g);
+  const fl = new THREE.Mesh(new THREE.BoxGeometry(13,0.25,10),new THREE.MeshStandardMaterial({color:m.desk,map:walnutMap,metalness:.10,roughness:.52})); fl.position.y=0.12; g.add(fl);
+  const rug = box(8, 0.05, 5.2, new THREE.Color(m.color).multiplyScalar(.48)); rug.position.set(0, 0.27, 0.6); g.add(rug);
+  const glass = M("#9fd4ff", {transparent:true, opacity:.14});
+  const back = box(13, 3, 0.25, new THREE.Color(m.color).multiplyScalar(.35)); back.position.set(0, 1.5, 4.9); g.add(back);
+  const neon = new THREE.Mesh(new THREE.BoxGeometry(13, 0.18, 0.3), new THREE.MeshBasicMaterial({color:m.color})); neon.position.set(0, 3.05, 4.9); g.add(neon);
+  for (const sx of [-6.45, 6.45]){
+    const w = box(0.2, 2.4, 10, "#9fd4ff", {transparent:true, opacity:.14}); w.position.set(sx, 1.2, 0); g.add(w);
+    const mullion = box(.07,2.55,.08,"#b8945a"); mullion.position.set(sx,1.28,-1.8); g.add(mullion);
+    const mullion2 = box(.07,2.55,.08,"#b8945a"); mullion2.position.set(sx,1.28,1.7); g.add(mullion2);
+  }
+  // 玻璃隔間與金屬窗框，形成高級企業辦公室的通透空間
+  const frontGlass = box(12.8,2.45,.055,"#9fc3d2",{transparent:true,opacity:.10}); frontGlass.position.set(0,1.25,-4.88); g.add(frontGlass);
+  for(const x of [-6.2,-3.1,0,3.1,6.2]){const post=box(.065,2.55,.09,"#b8945a");post.position.set(x,1.28,-4.82);g.add(post);}
+  const ceilingBeam=box(13,.16,.24,"#39434a");ceilingBeam.position.set(0,3.15,0);g.add(ceilingBeam);
+  const ceilingGold=box(12.8,.035,.28,"#b8945a");ceilingGold.position.set(0,3.24,0);g.add(ceilingGold);
+  // 桌子、螢幕、椅子
+  const desk = new THREE.Mesh(new THREE.BoxGeometry(5,0.25,2),new THREE.MeshStandardMaterial({color:"#d8c4a3",map:walnutMap,metalness:.12,roughness:.38})); desk.position.set(0,1.35,2.4); g.add(desk);
+  for (const lx of [-2.3, 2.3]) { const leg = box(0.15, 1.3, 1.8, "#8a9a9c"); leg.position.set(lx, 0.65, 2.4); g.add(leg); }
+  const monCount = m.id==="trader"?3: m.id==="risk"?2:1;
+  for (let k=0;k<monCount;k++){
+    const mon = box(1.5, 1, 0.12, "#0d1b20"); mon.position.set((k-(monCount-1)/2)*1.6, 2.1, 3.1);
+    mon.rotation.y = (k-(monCount-1)/2)*-0.25; g.add(mon);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.85), new THREE.MeshBasicMaterial({color: m.color, transparent:true, opacity:.55}));
+    glow.position.set(mon.position.x, 2.1, 3.03); glow.rotation.y = Math.PI + mon.rotation.y; g.add(glow);
+  }
+  const chair = box(1.1, 0.9, 1.1, "#334a52"); chair.position.set(0, 0.7, 1.0); g.add(chair);
+  const chairBack=box(1.02,1.18,.2,"#26343d");chairBack.position.set(0,1.34,.48);g.add(chairBack);
+  const chairHead=box(.48,.24,.18,"#394852");chairHead.position.set(0,1.99,.48);g.add(chairHead);
+  const chairStem=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,.55,12),M("#9a805d"));chairStem.position.set(0,.25,1);g.add(chairStem);
+  const chairBase=new THREE.Mesh(new THREE.CylinderGeometry(.52,.52,.09,16),M("#6f777a"));chairBase.position.set(0,.055,1);g.add(chairBase);
+  for(const side of [-1,1]){const armrest=box(.12,.12,.62,"#8c9698");armrest.position.set(side*.62,1.05,1);g.add(armrest);}
+
+  // OFFICE 3.3 — architectural room detailing (no external assets).
+  // Raised entrance threshold and champagne-metal doorway frame.
+  const threshold=box(3.4,.12,.42,"#b99a68");threshold.position.set(0,.22,-5.08);g.add(threshold);
+  for(const dx of [-1.72,1.72]){
+    const jamb=box(.11,2.75,.14,"#b99a68");jamb.position.set(dx,1.38,-5.05);g.add(jamb);
+  }
+  const lintel=box(3.55,.12,.16,"#d2b77f");lintel.position.set(0,2.78,-5.05);g.add(lintel);
+  // Layered carpet with a fine perimeter seam.
+  const carpet=box(8.7,.035,6.4,"#182b32");carpet.position.set(0,.29,.25);g.add(carpet);
+  const carpetLine=new THREE.Mesh(new THREE.EdgesGeometry(new THREE.BoxGeometry(8.7,.04,6.4)),
+    new THREE.LineBasicMaterial({color:"#b8945a",transparent:true,opacity:.6}));
+  carpetLine.position.set(0,.32,.25);g.add(carpetLine);
+  // A second wall display with restrained data-like light bars.
+  const wallDisplay=box(2.55,1.35,.12,"#111b22");wallDisplay.position.set(4.35,2.1,4.68);g.add(wallDisplay);
+  const displayFace=new THREE.Mesh(new THREE.PlaneGeometry(2.35,1.15),
+    new THREE.MeshBasicMaterial({color:"#173541"}));
+  displayFace.position.set(4.35,2.1,4.60);g.add(displayFace);
+  for(let bar=0;bar<4;bar++){
+    const line=box(1.55-(bar%2)*.35,.055,.025,bar%2?"#d0ad70":"#6ba8b4");
+    line.position.set(4.1,2.43-bar*.22,4.565);g.add(line);
+  }
+  // Desk task lamp and a small metallic organizer.
+  const lampStem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.045,.55,10),M("#a98a5b"));
+  lampStem.position.set(-2.05,1.88,2.25);g.add(lampStem);
+  const lampShade=new THREE.Mesh(new THREE.ConeGeometry(.28,.2,16),M("#c8a66d"));
+  lampShade.position.set(-2.05,2.2,2.25);lampShade.rotation.x=Math.PI;g.add(lampShade);
+  const lampGlow=new THREE.PointLight("#f0d4a0",1.8,5,2);
+  lampGlow.position.set(-2.05,2.12,2.25);g.add(lampGlow);
+  const organizer=box(.48,.12,.42,"#66747a");organizer.position.set(1.45,1.62,2.42);g.add(organizer);
+  // Ceiling cove and soft light strip.
+  const cove=box(11.8,.055,.12,"#e4c58b");cove.position.set(0,3.29,-4.55);g.add(cove);
+  const coveGlow=new THREE.MeshBasicMaterial({color:"#f1d7a5",transparent:true,opacity:.28});
+  const covePanel=box(11.5,.025,.16,"#f1d7a5",{transparent:true,opacity:.28});
+  covePanel.position.set(0,3.25,-4.53);g.add(covePanel);
+
+  // OFFICE 3.5 — room-specific color, layered materials and decor.
+  const roomLight=new THREE.PointLight(m.color,7.5,15,2);
+  roomLight.position.set(0,3.1,1.0);g.add(roomLight);
+  const accentRail=box(10.8,.045,.07,m.color);
+  accentRail.position.set(0,3.31,-4.42);g.add(accentRail);
+  // Planter + stylized foliage, placed away from the desk interaction area.
+  const pbrPlanter=new THREE.Mesh(new THREE.CylinderGeometry(.42,.5,.58,18),
+    new THREE.MeshStandardMaterial({color:"#303a3c",metalness:.55,roughness:.32}));
+  pbrPlanter.position.set(-5.0,.58,-3.5);g.add(pbrPlanter);
+  const pbrSoil=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.045,18),
+    new THREE.MeshStandardMaterial({color:"#241d18",roughness:1}));
+  pbrSoil.position.set(-5,.89,-3.5);g.add(pbrSoil);
+  for(let leaf=0;leaf<7;leaf++){
+    const angle=leaf/7*Math.PI*2;
+    const pbrLeaf=new THREE.Mesh(new THREE.SphereGeometry(.42,12,10),
+      new THREE.MeshStandardMaterial({color:leaf%2?"#397d62":"#5b9b70",roughness:.82}));
+    pbrLeaf.scale.set(.34,1.12,.2);
+    pbrLeaf.position.set(-5+Math.cos(angle)*.28,1.35+(leaf%3)*.12,-3.5+Math.sin(angle)*.28);
+    pbrLeaf.rotation.z=Math.cos(angle)*.45;g.add(pbrLeaf);
+  }
+  const metalDeskEdge=box(5.05,.045,2.04,"#b9955e");
+  metalDeskEdge.position.set(0,1.22,2.4);g.add(metalDeskEdge);
+
+  // Office 3.6: room accent frame and feature wall.
+  const luxWall=box(4.8,2.25,.08,"#101d30");luxWall.position.set(2.5,1.75,4.72);g.add(luxWall);
+  for(let j=0;j<5;j++){const luxBar=box(3.8-j*.38,.045,.05,m.color);luxBar.position.set(2.5,1.1+j*.3,4.65);g.add(luxBar);}
+  const luxFrame=box(12.6,.06,.09,m.color);luxFrame.position.set(0,3.22,-4.84);g.add(luxFrame);
+  const luxConsole=box(2.4,.12,1.2,"#423126");luxConsole.position.set(4.7,1,-1.7);g.add(luxConsole);
+  // 房間特色
+  if (m.id==="research"){ for (let k=0;k<3;k++){ const bk = box(0.5, 2.4, 2.2, ["#f08a5d","#3b4f5a","#cfd8d6"][k]); bk.position.set(-5.3, 1.3, 2.6-k*2.4); g.add(bk);} }
+  if (m.id==="picker"){ const board = box(3.6, 2.2, 0.1, "#eef3f1"); board.position.set(-4.2, 2.1, 4.7); g.add(board); for (let k=0;k<6;k++){ const n = box(0.7,0.55,0.05, ["#f6c453","#ffb3a7","#9fd4ff"][k%3]); n.position.set(-5.4+(k%3)*1.15, 2.6-Math.floor(k/3)*0.85, 4.62); g.add(n);} }
+  if (m.id==="command"){ const tbl = new THREE.Mesh(new THREE.CylinderGeometry(1.6,1.6,0.2,24), M("#cfd8d6")); tbl.position.set(-3.6, 1.1, -1.5); g.add(tbl); const holo = new THREE.Mesh(new THREE.ConeGeometry(0.8, 1.4, 4), new THREE.MeshBasicMaterial({color:"#8ec5ff", transparent:true, opacity:.6})); holo.position.set(-3.6, 2.2, -1.5); g.add(holo); g.userData.holo = holo; }
+  if (m.id==="trader"){ for (let k=0;k<4;k++){ const wall = box(1.8, 1.1, 0.1, "#0d1b20"); wall.position.set(-4.8+(k%2)*2, 2.2+Math.floor(k/2)*1.2, 4.7); g.add(wall); const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.6,0.9), new THREE.MeshBasicMaterial({color: k%2?"#2fb889":"#e5484d", transparent:true, opacity:.6})); gl.position.set(wall.position.x, wall.position.y, 4.64); gl.rotation.y = Math.PI; g.add(gl);} }
+  if (m.id==="risk"){ const safe = box(1.8, 2, 1.6, "#5b6366"); safe.position.set(-4.8, 1, 3.4); g.add(safe); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.45, 16, 12), new THREE.MeshBasicMaterial({color:"#ff9f1c"})); lamp.position.set(4.8, 3.6, 4.6); g.add(lamp); g.userData.lamp = lamp; }
+  if (m.id==="review"){ const sofa = box(3.6, 0.9, 1.4, "#2f4d47"); sofa.position.set(-3.8, 0.7, -2.4); g.add(sofa); const plant = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.6, 8), M("#2fb889")); plant.position.set(5, 1.6, -3.4); g.add(plant); }
+  // 辦公室 2.1：家具與環境細節（書櫃、吊燈、盆栽、文件、地毯）
+  // 木質桌面與金屬桌腳裝飾
+  const deskTop=box(5.12,.075,2.12,"#4c3428");deskTop.position.set(0,1.51,2.4);g.add(deskTop);
+  const deskEdge=box(5.18,.055,.07,"#c5a36b");deskEdge.position.set(0,1.47,3.47);g.add(deskEdge);
+  // 桌面文件與筆筒
+  const papers=box(.72,.035,.52,"#e6e0d4");papers.position.set(-1.72,1.57,2.42);g.add(papers);
+  const penCup=new THREE.Mesh(new THREE.CylinderGeometry(.12,.14,.3,12),M("#9a805d"));penCup.position.set(1.95,1.69,2.45);g.add(penCup);
+  for(let q=0;q<3;q++){const pen=box(.025,.38,.025,["#c5a36b","#8aa8b5","#e6e0d4"][q]);pen.position.set(1.9+q*.045,1.94,2.45);g.add(pen);}
+  // 螢幕支架與鍵盤
+  const keyboard=box(.9,.055,.28,"#303b43");keyboard.position.set(0,1.59,2.92);g.add(keyboard);
+  // 吊燈
+  const cable=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.05,8),M("#8b795e"));cable.position.set(0,3.58,0);g.add(cable);
+  const shade=new THREE.Mesh(new THREE.CylinderGeometry(.48,.22,.2,20),M("#b8945a"));shade.position.set(0,3.02,0);g.add(shade);
+  const bulb=new THREE.Mesh(new THREE.SphereGeometry(.14,12,10),new THREE.MeshBasicMaterial({color:"#ffe1a6"}));bulb.position.set(0,2.88,0);g.add(bulb);
+  // 盆栽：低面數葉片形成更自然的室內綠化
+  const planter=new THREE.Mesh(new THREE.CylinderGeometry(.32,.25,.48,12),M("#6b6257"));planter.position.set(5.35,.48,-3.35);g.add(planter);
+  const soil=new THREE.Mesh(new THREE.CircleGeometry(.25,12),M("#33291f"));soil.rotation.x=-Math.PI/2;soil.position.set(5.35,.73,-3.35);g.add(soil);
+  for(let leaf=0;leaf<7;leaf++){const angle=leaf/7*Math.PI*2;const frond=new THREE.Mesh(new THREE.ConeGeometry(.16,.95,7),M(leaf%2?"#47785e":"#5c8b68"));frond.position.set(5.35+Math.cos(angle)*.24,1.12,-3.35+Math.sin(angle)*.24);frond.rotation.z=Math.cos(angle)*.28;frond.rotation.x=Math.sin(angle)*.28;g.add(frond);}
+  // 背牆的壁燈與金屬飾條
+  for(const side of [-1,1]){const sconce=box(.18,.65,.12,"#b8945a");sconce.position.set(side*5.7,2.05,4.68);g.add(sconce);const glow=new THREE.Mesh(new THREE.PlaneGeometry(.42,.55),new THREE.MeshBasicMaterial({color:"#f4d8a5",transparent:true,opacity:.22}));glow.position.set(side*5.7,2.05,4.59);g.add(glow);}
+  // 房名
+  const sign = label(m.room, m.title, m.color, 512, 130); sign.position.set(0, 5.2, 4.9); sign.scale.set(7.0, 1.78, 1); g.add(sign);
+  fl.userData.member = m.id; back.userData.member = m.id; pickables.push(fl, back);
+  g.updateMatrixWorld(true);
+  const seat = new THREE.Vector3(0, 0, 0.88); g.localToWorld(seat);   // 椅子中心前緣，工作時坐回座位
+  rooms[m.id] = {g, seat, center: g.position.clone(), angle:a};
+});
+
+// OFFICE 2.1：精緻商務角色（臉部、剪裁服裝、可動四肢）
+const chars = {};
+const skinTones = ["#d7ad91","#e0b99d","#c99678","#d8ae91","#c99576","#e5c1a6"];
+const suitPalette = ["#263440","#34404b","#202b38","#3a414b","#27333c","#34413f"];
+const hairPalette = ["#30221e","#4a3024","#17191d","#342820","#4a3b31","#24202a"];
+function capsule(parent, radius, length, material, y, z=0){
+  const group=new THREE.Group(); group.position.set(0,y,z); parent.add(group);
+  const cylinderLength=Math.max(.05,length-radius*2);
+  const shaft=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,cylinderLength,12),material); group.add(shaft);
+  for(const sy of [-cylinderLength/2,cylinderLength/2]){const cap=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),material);cap.position.y=sy;group.add(cap);}
+  return group;
+}
+function segment(parent, a, b, radius, material){
+  const av=new THREE.Vector3(...a), bv=new THREE.Vector3(...b), dir=bv.clone().sub(av);
+  const mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.88,radius,dir.length(),12),material);
+  mesh.position.copy(av).add(bv).multiplyScalar(.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize()); parent.add(mesh);
+  const joint=new THREE.Mesh(new THREE.SphereGeometry(radius*.92,12,10),material); joint.position.copy(av); parent.add(joint);
+  return mesh;
+}
+TEAM.forEach((m,i)=>{
+  const g=new THREE.Group();
+  const female=[0,1,5].includes(i), skin=M(skinTones[i]), suit=M(suitPalette[i]), shirt=M("#eee9df"), pants=M(i===2?"#202832":"#28313a"), shoeMat=M("#15191f"), hair=M(hairPalette[i]), accent=M(m.color), gold=M("#c6a36b");
+  // Ground shadow and polished shoes
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(.82,28),new THREE.MeshBasicMaterial({color:"#000",transparent:true,opacity:.25})); shadow.rotation.x=-Math.PI/2; shadow.position.y=.025; g.add(shadow);
+  for(const x of [-.23,.23]){const shoe=new THREE.Mesh(new THREE.BoxGeometry(.42,.17,.66),shoeMat);shoe.position.set(x,.12,.13);g.add(shoe);}
+  // Pivoted legs: knees and feet can swing naturally while walking
+  const legs=[];
+  for(const x of [-.23,.23]){
+    const pivot=new THREE.Group(); pivot.position.set(x,1.02,0); g.add(pivot);
+    capsule(pivot,.145,.72,pants,-.39);
+    const knee=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),pants); knee.position.set(0,-.72,.015); pivot.add(knee);
+    const shin=new THREE.Mesh(new THREE.CylinderGeometry(.115,.14,.55,12),pants); shin.position.set(0,-.98,0); pivot.add(shin);
+    legs.push(pivot);
+  }
+  // Tailored torso, shirt panel, lapels, seams and belt
+  const torso=new THREE.Group();torso.position.y=1.62;g.add(torso);
+  const torsoCore=new THREE.Mesh(new THREE.CylinderGeometry(.39,.43,.68,18),suit);torso.add(torsoCore);
+  for(const yy of [-.34,.34]){const round=new THREE.Mesh(new THREE.SphereGeometry(.39,18,12),suit);round.position.y=yy;round.scale.y=.42;torso.add(round);}
+  const shirtPanel=new THREE.Mesh(new THREE.BoxGeometry(.27,.72,.045),shirt); shirtPanel.position.set(0,1.68,.365); g.add(shirtPanel);
+  for(const side of [-1,1]){
+    const lapel=new THREE.Mesh(new THREE.ShapeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(0,.38);sh.lineTo(.22,.1);sh.lineTo(.08,-.34);sh.lineTo(-.04,.02);sh.closePath();return sh;})()),shirt);
+    lapel.position.set(side*.06,1.98,.39); lapel.scale.set(side,1,1); g.add(lapel);
+    const seam=new THREE.Mesh(new THREE.BoxGeometry(.012,.7,.012),gold); seam.position.set(side*.31,1.58,.34); g.add(seam);
+  }
+  const belt=new THREE.Mesh(new THREE.BoxGeometry(.64,.09,.36),M("#171c21")); belt.position.set(0,1.16,0); g.add(belt);
+  const buckle=new THREE.Mesh(new THREE.BoxGeometry(.12,.09,.025),gold); buckle.position.set(0,1.16,.19);g.add(buckle);
+  if(i!==1){const tie=new THREE.Mesh(new THREE.ConeGeometry(.075,.48,4),M(i===2?"#b58a50":"#8e6d50"));tie.position.set(0,1.67,.425);tie.rotation.x=Math.PI;g.add(tie);}
+  // Pivoted arms, jacket sleeves, cuffs and hands
+  const arms=[];
+  for(const side of [-1,1]){
+    const pivot=new THREE.Group(); pivot.position.set(side*.43,1.91,0);g.add(pivot);
+    const upper=new THREE.Group();upper.position.set(side*.08,-.29,0);upper.rotation.z=-side*.12;pivot.add(upper);capsule(upper,.14,.58,suit,0);
+    const fore=new THREE.Group();fore.position.set(side*.13,-.72,.08);fore.rotation.z=side*.08;pivot.add(fore);capsule(fore,.115,.54,suit,0);
+    const cuff=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.09,12),shirt);cuff.position.set(side*.13,-.94,.08);pivot.add(cuff);
+    const hand=new THREE.Mesh(new THREE.SphereGeometry(.115,14,12),skin);hand.position.set(side*.13,-1.08,.1);pivot.add(hand);
+    // Thumb detail
+    const thumb=new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),skin);thumb.position.set(side*.23,-1.05,.16);pivot.add(thumb);
+    arms.push(pivot);
+  }
+  // Neck and shaped head
+  const neck=new THREE.Mesh(new THREE.CylinderGeometry(.12,.15,.25,14),skin);neck.position.y=2.23;g.add(neck);
+  const headGroup=new THREE.Group(); headGroup.position.set(0,2.62,.015);g.add(headGroup);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.405,28,24),skin);head.scale.set(.88,1.08,.88);headGroup.add(head);
+  // Ears
+  for(const x of [-.355,.355]){const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);ear.position.set(x,-.015,0);headGroup.add(ear);}
+  // Hair cap and differentiated silhouette
+  const cap=new THREE.Mesh(new THREE.SphereGeometry(.414,24,16,0,Math.PI*2,0,Math.PI*.55),hair);cap.position.set(0,.105,-.015);headGroup.add(cap);
+  if(female){
+    const back=new THREE.Mesh(new THREE.SphereGeometry(.42,20,16),hair);back.scale.set(1.03,1.25,.62);back.position.set(0,-.22,-.2);headGroup.add(back);
+    for(const x of [-.34,.34]){const lock=new THREE.Mesh(new THREE.CylinderGeometry(.075,.09,.62,10),hair);lock.position.set(x,-.26,-.015);headGroup.add(lock);}
+    const fringe=new THREE.Mesh(new THREE.SphereGeometry(.28,16,12),hair);fringe.scale.set(1,.35,.65);fringe.position.set(0,.31,.27);headGroup.add(fringe);
+  }else{
+    const fringe=new THREE.Mesh(new THREE.SphereGeometry(.29,18,12),hair);fringe.scale.set(1,.36,.7);fringe.position.set(0,.32,.27);headGroup.add(fringe);
+    if(i===2){const sidePart=new THREE.Mesh(new THREE.SphereGeometry(.2,14,10),hair);sidePart.scale.set(1,.55,.65);sidePart.position.set(-.22,.27,.22);headGroup.add(sidePart);}
+  }
+  // Face: brows, eyes, irises, nose, mouth and subtle cheeks
+  for(const x of [-.145,.145]){
+    const brow=new THREE.Mesh(new THREE.BoxGeometry(.12,.026,.035),hair);brow.position.set(x,.095,.344);headGroup.add(brow);
+    const eyeWhite=new THREE.Mesh(new THREE.SphereGeometry(.052,12,10),M("#f7f1e8"));eyeWhite.scale.set(1,.7,.45);eyeWhite.position.set(x,.015,.355);headGroup.add(eyeWhite);
+    const iris=new THREE.Mesh(new THREE.SphereGeometry(.025,10,8),M(i%2?"#493a2e":"#342a25"));iris.position.set(x,.012,.38);headGroup.add(iris);
+    const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),M("#111317"));pupil.position.set(x,.012,.399);headGroup.add(pupil);
+    const cheek=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),M("#c98678",{transparent:true,opacity:.2}));cheek.position.set(x*1.65,-.105,.315);headGroup.add(cheek);
+  }
+  const nose=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),skin);nose.scale.set(.7,1.2,.8);nose.position.set(0,-.045,.39);headGroup.add(nose);
+  const mouth=new THREE.Mesh(new THREE.BoxGeometry(.105,.018,.018),M("#8f514c"));mouth.position.set(0,-.17,.355);headGroup.add(mouth);
+  // Eyewear for research/risk specialists adds individual character
+  if(i===0||i===4){for(const x of [-.145,.145]){const frame=new THREE.Mesh(new THREE.TorusGeometry(.067,.009,6,16),gold);frame.position.set(x,.015,.375);headGroup.add(frame);}const bridge=new THREE.Mesh(new THREE.BoxGeometry(.08,.012,.012),gold);bridge.position.set(0,.015,.38);headGroup.add(bridge);}
+  // Company ID badge and pocket square
+  const badge=new THREE.Mesh(new THREE.BoxGeometry(.17,.2,.035),accent);badge.position.set(.25,1.78,.365);g.add(badge);
+  const badgeLine=new THREE.Mesh(new THREE.BoxGeometry(.1,.025,.012),M("#f3ead8"));badgeLine.position.set(.25,1.81,.388);g.add(badgeLine);
+  const tag=label(m.title,m.name,m.color);tag.position.y=4.38;tag.scale.set(6.2,1.94,1);g.add(tag);
+  const a=i/TEAM.length*Math.PI*2;g.position.set(Math.cos(a)*11.7,0,Math.sin(a)*11.7);scene.add(g);
+  torsoCore.userData.member=head.userData.member=m.id;pickables.push(torsoCore,head);
+  g.scale.setScalar(1.16);
+  chars[m.id]={g,tag,body:torso,head:headGroup,arms,legs,wander:a,goal:g.position.clone(),st:{s:"idle",txt:""},lastKey:"",walkPhase:i*.7,
+    seated:false, baseBodyY:torso.position.y, baseHeadY:headGroup.position.y};
+});
+/* ---------------- 互動 ---------------- */
+let selected = null;
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let drag = null;
+let orbitYaw = Math.PI/4, orbitPitch = 0.72;
+let yawGoal = orbitYaw, pitchGoal = orbitPitch;
+let pointerMode = "orbit";
+renderer.domElement.style.touchAction="none";
+renderer.domElement.addEventListener("contextmenu",e=>e.preventDefault());
+renderer.domElement.addEventListener("pointerdown", e => {
+  pointerMode=(e.button===2||e.shiftKey)?"pan":"orbit";
+  drag={x:e.clientX,y:e.clientY,t:target.clone(),yaw:yawGoal,pitch:pitchGoal,moved:false,pointerId:e.pointerId};
+  renderer.domElement.setPointerCapture?.(e.pointerId);
+});
+addEventListener("pointermove", e => {
+  if(!drag)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.abs(dx)+Math.abs(dy)>5)drag.moved=true;
+  if(!drag.moved)return;
+  if(pointerMode==="orbit"){
+    yawGoal=drag.yaw-dx*.006;
+    pitchGoal=Math.max(.22,Math.min(1.28,drag.pitch+dy*.0045));
+  }else{
+    const k=(cam.top-cam.bottom)/innerHeight;
+    const right=new THREE.Vector3(Math.cos(yawGoal),0,-Math.sin(yawGoal));
+    const fwd=new THREE.Vector3(-Math.sin(yawGoal),0,-Math.cos(yawGoal));
+    camGoal.copy(drag.t).addScaledVector(right,-dx*k).addScaledVector(fwd,dy*k);
+    target.copy(camGoal);
+  }
+});
+addEventListener("pointerup", e => {
+  if(drag&&!drag.moved){
+    const r=renderer.domElement.getBoundingClientRect();
+    ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(ptr,cam);
+    const hit=ray.intersectObjects(pickables,false)[0];
+    if(hit)select(hit.object.userData.member);
+  }
+  drag=null;
+});
+renderer.domElement.addEventListener("wheel",e=>{
+  e.preventDefault();zoomGoal=Math.min(2.8,Math.max(.62,zoomGoal*(e.deltaY>0?.9:1.1)));
+},{passive:false});
+let pinch=null;
+renderer.domElement.addEventListener("touchmove",e=>{
+  if(e.touches.length!==2)return;
+  const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);
+  if(pinch)zoomGoal=Math.min(2.8,Math.max(.62,zoomGoal*d/pinch));
+  pinch=d;
+},{passive:true});
+renderer.domElement.addEventListener("touchend",()=>pinch=null);
+function select(id){
+  selected = id;
+  if (id){ camGoal.copy(rooms[id].center).multiplyScalar(0.72); zoomGoal = 1.7; }
+  else { camGoal.set(0,0,0); zoomGoal = 1; }
+  document.getElementById("card").classList.toggle("on", !!id);
+  for (const b of document.querySelectorAll("[data-id]")) b.setAttribute("aria-pressed", b.dataset.id === id);
+  paint();
+}
+document.getElementById("cardX").addEventListener("click", () => select(null));
+addEventListener("keydown", e => { if (e.key === "Escape") select(null); });
+
+const nav = document.getElementById("nav");
+nav.innerHTML = `<button data-id="">全景</button>` + TEAM.map(m => `<button data-id="${m.id}">${m.room}</button>`).join("");
+nav.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.id || null); });
+const roster = document.getElementById("roster");
+roster.addEventListener("click", e => { const b = e.target.closest("button"); if (b) select(b.dataset.id); });
+
+/* ---------------- 每秒更新狀態 ---------------- */
+const demoT = document.getElementById("demoT");
+let D = {}, ph = {k:"", t:""}, S = {};
+function paint(){
+  const live = liveData();
+  const now = new Date();
+  let min, dow, clock;
+  if (live){ min = now.getHours()*60 + now.getMinutes(); dow = now.getDay(); clock = hhmm(min); D = live; }
+  else { min = +demoT.value; dow = 1; clock = hhmm(min); D = demoData(min); document.getElementById("demoTxt").textContent = clock; }
+  document.getElementById("demo").classList.toggle("on", !live);
+  ph = phaseOf(min, dow);
+  S = statusAll(min, dow, D);
+  document.getElementById("phaseTxt").textContent = ph.t;
+  document.getElementById("clock").textContent = live ? clock : "";
+  const fd = D.feed||{};
+  document.getElementById("srcTxt").textContent = live ? (fd.connected===false?"群益斷線":"即時資料") : "示範資料";
+  document.querySelector("#src .dot").style.background = live ? (fd.connected===false?"var(--warn)":"var(--jade)") : "var(--mute)";
+  const needs = TEAM.filter(m => S[m.id].s === "warn").length;
+  document.getElementById("needN").textContent = needs;
+  document.getElementById("need").classList.toggle("on", needs > 0);
+  document.querySelector("#phase .dot").style.background = ph.k==="open"?"var(--red)":ph.k==="pre"||ph.k==="post"?"var(--work)":"var(--mute)";
+  roster.innerHTML = TEAM.map(m => `<button data-id="${m.id}" class="s-${S[m.id].s}" aria-pressed="${selected===m.id}"><i style="background:${m.color}"></i><span><b>${m.name}</b>・${m.title}</span><small>${esc(S[m.id].txt)}</small></button>`).join("");
+  drawScreens(ph, D, clock);
+  for (const m of TEAM){
+    const c = chars[m.id], st = S[m.id];
+    const key = st.s + st.txt;
+    if (key !== c.lastKey){
+      c.tag.userData.draw(m.title, m.name, st.s==="idle"?"":st.txt, st.s==="warn"?"#ffc83d":"#5aa9ff");
+      c.lastKey = key;
+    }
+    c.st = st;
+  }
+  if (selected){
+    const m = TEAM.find(x => x.id === selected), st = S[selected];
+    const word = {work:"工作中", warn:"需要你處理", idle:"閒置"}[st.s];
+    document.getElementById("cardBody").innerHTML =
+      `<h2>${m.room}</h2><div class="who">${m.name}・${m.title}</div><div class="st ${st.s}">${word}${st.txt?"：" + esc(st.txt):""}</div><dl>${details(selected, D).join("")}</dl>` +
+      (selected === "review" ? `<p><button data-view="cal">📅 看月曆與檢討會議</button></p>` : "") +
+      (selected === "picker" ? `<p><button data-view="list">📋 看選股名單</button></p>` : "") +
+      (selected === "command" ? `<p><button data-view="pool">🃏 看策略池</button></p>` : "") +
+      (live ? "" : `<p>示範資料。電腦上開啟時會換成交易程式的即時狀態。</p>`);
+  }
+}
+demoT.addEventListener("input", paint);
+setInterval(paint, 1000);
+
+function iSeed(id){return id.length*97;}
+/* ---------------- 動畫 ---------------- */
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let last = performance.now(), blinkT = 0;
+function tick(t){
+  const dt = Math.min(0.05, (t - last)/1000); last = t; blinkT += dt;
+  target.lerp(camGoal, reduce ? 1 : 0.08);
+  zoom += (zoomGoal - zoom) * (reduce ? 1 : 0.1); resize();
+  orbitYaw += (yawGoal-orbitYaw)*0.12;
+  orbitPitch += (pitchGoal-orbitPitch)*0.12;
+  const orbitRadius=80/zoom;
+  const horizontal=Math.cos(orbitPitch)*orbitRadius;
+  cam.position.set(
+    target.x+Math.sin(orbitYaw)*horizontal,
+    target.y+Math.sin(orbitPitch)*orbitRadius,
+    target.z+Math.cos(orbitYaw)*horizontal
+  );
+  cam.lookAt(target);
+  for (const m of TEAM){
+    const c = chars[m.id], st = c.st;
+    if (st.s === "work") c.goal.copy(rooms[m.id].seat);
+    else if (st.s === "idle"){
+      c.wander += dt * 0.06;
+      c.goal.set(Math.cos(c.wander)*11.7, 0, Math.sin(c.wander)*11.7);
+    } else c.goal.copy(c.g.position);     // 需要你：停在原地
+    const d = c.goal.clone().sub(c.g.position); d.y = 0;
+    const dist = d.length(), speed = st.s === "work" ? 7 : 1.6;
+    const moving = dist > 0.12 && !reduce;
+    if (reduce){ c.g.position.copy(c.goal); }
+    else if (moving){
+      c.g.position.addScaledVector(d.normalize(), Math.min(dist, speed*dt));
+      c.g.rotation.y = Math.atan2(d.x, d.z);
+      c.walkPhase += dt * (st.s === "work" ? 8.5 : 6.2);
+      const swing=Math.sin(c.walkPhase)*.48;
+      c.legs[0].rotation.x=swing; c.legs[1].rotation.x=-swing;
+      c.arms[0].rotation.x=-swing*.72; c.arms[1].rotation.x=swing*.72;
+      c.body.position.y+=(c.baseBodyY-c.body.position.y)*Math.min(1,dt*5);
+      c.head.position.y+=(c.baseHeadY-c.head.position.y)*Math.min(1,dt*5);
+      c.g.position.y=Math.abs(Math.sin(c.walkPhase*2))*.055;
+      c.head.rotation.z=Math.sin(c.walkPhase)*.025;
+    } else {
+      c.g.position.y=0;
+      const blend=Math.min(1,dt*5);
+      const sitting=st.s==="work";
+      const legTarget=sitting?-0.82:0;
+      c.legs[0].rotation.x+=(legTarget-c.legs[0].rotation.x)*blend;
+      c.legs[1].rotation.x+=(legTarget-c.legs[1].rotation.x)*blend;
+      c.body.position.y+=(c.baseBodyY-(sitting?.18:0)-c.body.position.y)*blend;
+      c.head.position.y+=(c.baseHeadY-(sitting?.12:0)-c.head.position.y)*blend;
+      const idle=Math.sin(t/850+iSeed(m.id))*.025;
+      if(sitting){
+        c.arms[0].rotation.x+=(-.92+Math.sin(t/170)*.055-c.arms[0].rotation.x)*blend;
+        c.arms[1].rotation.x+=(-.92+Math.cos(t/190)*.055-c.arms[1].rotation.x)*blend;
+        c.head.rotation.x=-.075+Math.sin(t/1100)*.018;
+        c.g.rotation.y = Math.atan2(rooms[m.id].center.x - c.g.position.x, rooms[m.id].center.z - c.g.position.z) + Math.PI;
+      } else {
+        c.arms[0].rotation.x+=(idle-c.arms[0].rotation.x)*blend;
+        c.arms[1].rotation.x+=(-idle-c.arms[1].rotation.x)*blend;
+        c.head.rotation.x=Math.sin(t/1500)*.018;
+      }
+    }
+    c.tag.material.opacity = st.s === "warn" && !reduce ? (Math.sin(blinkT*6) > 0 ? 1 : 0.45) : 1;
+  }
+  const holo = rooms.command.g.userData.holo; if (holo && !reduce) holo.rotation.y += dt;
+  const lamp = rooms.risk.g.userData.lamp;
+  if (lamp) lamp.material.color.set(S.risk && S.risk.s === "warn" ? (Math.sin(blinkT*6)>0 ? "#ffc83d" : "#5b3b10") : "#ff9f1c");
+  if (!document.body.classList.contains("cal")) renderer.render(scene, cam);   // 看月曆時暫停 3D，省電
+  requestAnimationFrame(tick);
+}
+document.getElementById("lightingToggle").addEventListener("click",()=>setLighting(!daylight));
+setLighting(false);
+resize(); paint(); requestAnimationFrame(tick);
+}
+
+/* ---------------- 辦公室 / 交易月曆 / 選股名單 切換 ---------------- */
+(function(){
+  const hud = document.getElementById("hud");
+  const VIEWS = {cal: {el: "calView", src: "calendar.html?embed=1", title: "交易月曆", hash: "#calendar"},
+                 list: {el: "listView", src: "watchlist.html?embed=1", title: "選股名單", hash: "#watchlist"},
+                 pool: {el: "poolView", src: "strategies.html?embed=1", title: "策略池", hash: "#strategies"}};
+  function place(){ const t = Math.ceil(hud.getBoundingClientRect().bottom + 10) + "px";
+    for (const k in VIEWS) document.getElementById(VIEWS[k].el).style.top = t; }
+  function show(v){
+    const V = VIEWS[v];
+    if (V){
+      const box = document.getElementById(V.el);
+      if (!box.firstChild){ const f = document.createElement("iframe"); f.src = V.src; f.title = V.title; box.appendChild(f); }
+    }
+    document.body.classList.toggle("cal", !!V);                 // 任何一個頁面打開時都暫停 3D
+    for (const k in VIEWS) document.body.classList.toggle("v-" + k, k === v);
+    for (const b of document.querySelectorAll(".seg button")) b.setAttribute("aria-pressed", b.dataset.view === v);
+    if (V) place();
+    history.replaceState(null, "", V ? V.hash : location.pathname + location.search);
+  }
+  document.addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if (b) show(b.dataset.view); });
+  addEventListener("resize", () => { if (document.body.classList.contains("cal")) place(); });
+  if (location.hash === "#calendar") show("cal");
+  if (location.hash === "#watchlist") show("list");
+  if (location.hash === "#strategies") show("pool");
+})();
+</script>
+
+<style id="office33-final-polish">
+/* OFFICE 3.3 — final cascade layer; intentionally after legacy inline styles. */
+#hud{left:clamp(12px,1.4vw,22px)!important;right:clamp(12px,1.4vw,22px)!important;top:12px!important;gap:8px 10px!important}
+#hud h1{font-size:clamp(18px,1.55vw,23px)!important;letter-spacing:.06em!important;color:#f3dfb9!important}
+.chip,.seg{background:linear-gradient(145deg,rgba(22,37,47,.94),rgba(7,15,22,.91))!important;border:1px solid rgba(218,188,132,.3)!important;box-shadow:0 8px 26px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.05)!important;backdrop-filter:blur(15px)!important}
+#roster{top:clamp(78px,7.5vw,108px)!important;right:clamp(12px,1.4vw,22px)!important;width:clamp(230px,18vw,290px)!important;padding:13px!important;background:linear-gradient(155deg,rgba(18,31,41,.92),rgba(7,15,22,.94))!important;border:1px solid rgba(224,192,132,.38)!important;border-radius:18px!important;box-shadow:0 20px 52px rgba(0,0,0,.42),inset 0 1px rgba(255,255,255,.06)!important;backdrop-filter:blur(18px)!important}
+#roster button{padding:10px!important;border-radius:12px!important;border:1px solid transparent!important}
+#roster button:hover,#roster button[aria-pressed=true]{background:linear-gradient(100deg,rgba(213,180,119,.16),rgba(255,255,255,.025))!important;border-color:rgba(213,180,119,.26)!important}
+#nav{bottom:12px!important;padding:8px!important;gap:7px!important;background:rgba(7,15,22,.82)!important;border:1px solid rgba(213,180,119,.3)!important;border-radius:16px!important;box-shadow:0 14px 38px rgba(0,0,0,.38)!important;backdrop-filter:blur(16px)!important}
+#nav button{background:linear-gradient(145deg,#243640,#101b23)!important;border:1px solid rgba(213,180,119,.23)!important;border-radius:10px!important;padding:8px 14px!important}
+#nav button:hover{background:rgba(213,180,119,.18)!important;border-color:#d5b477!important}
+#card{background:linear-gradient(150deg,rgba(20,34,44,.97),rgba(7,15,22,.97))!important;border:1px solid rgba(224,192,132,.4)!important;border-radius:18px!important;box-shadow:0 22px 60px rgba(0,0,0,.46)!important;backdrop-filter:blur(20px)!important}
+@media(max-width:760px){#roster{display:none!important}#nav{max-width:calc(100% - 16px)!important;overflow-x:auto!important}}
+</style>
+
+<div id="viewHint" aria-hidden="true">拖曳旋轉視角　・　滾輪縮放　・　Shift＋拖曳平移</div>
+<style id="office35-controls-style">
+#viewHint{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;
+padding:6px 12px;border:1px solid rgba(213,180,119,.22);border-radius:999px;
+background:rgba(8,16,23,.68);color:#d9c69f;font-size:11px;letter-spacing:.04em;
+backdrop-filter:blur(12px);pointer-events:none;white-space:nowrap;opacity:.82}
+#stage canvas{cursor:grab}#stage canvas:active{cursor:grabbing}
+@media(max-width:760px){#viewHint{bottom:68px;font-size:10px}}
+</style>
+
+</body>
+</html>

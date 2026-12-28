@@ -88,6 +88,17 @@ table tbody tr:hover{background:rgba(213,180,119,.065)}
   header h1{font-size:19px}
 }
 
+/* 卡 N 候選 */
+.cardn{margin-bottom:12px}
+.cardn .top{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.cardn h2{font-size:17px}
+.cardn .wrap{margin-top:10px;box-shadow:none}
+.cardn th{cursor:default}
+.cardn tbody tr:last-child td{border-bottom:0}
+.tag.ok{border-color:var(--down);color:var(--down)}
+.tag.no{border-color:var(--up);color:var(--up)}
+.tag.warn{border-color:var(--warn);color:var(--warn)}
+.cardn .more{margin-top:10px;min-height:34px;font-size:14px}
 </style>
 </head>
 <body>
@@ -99,6 +110,8 @@ table tbody tr:hover{background:rgba(213,180,119,.065)}
 </header>
 
 <section class="head" id="head"></section>
+
+<section class="head cardn" id="cardn" aria-labelledby="cardn-h"></section>
 
 <div class="tools">
   <input id="q" type="search" placeholder="搜尋代號或名稱" aria-label="搜尋代號或名稱">
@@ -146,10 +159,11 @@ function loadScript(name){
   });
 }
 async function load(){
-  await Promise.all([loadScript("watchlist"), loadScript("calendar")]);
+  await Promise.all([loadScript("watchlist"), loadScript("calendar"), loadScript("cardn")]);
   const w = window.OFFICE.watchlist;
   const lists = (w && w.lists) || [];
-  const nsig = lists.map(l => l.for_day + l.made_at).join() + JSON.stringify(window.OFFICE.calendar?.days ? Object.keys(window.OFFICE.calendar.days) : []);
+  const nsig = lists.map(l => l.for_day + l.made_at).join() + JSON.stringify(window.OFFICE.calendar?.days ? Object.keys(window.OFFICE.calendar.days) : [])
+    + (window.OFFICE.cardn?.lists || []).map(l => l.for_day + l.made_at).join();
   if (nsig === sig) return;
   sig = nsig;
   LISTS = lists.slice().sort((a, b) => b.for_day.localeCompare(a.for_day));
@@ -168,7 +182,32 @@ function trades(day){
   return m;
 }
 
+// 卡 N（跌停隔天開高空）候選：只顯示，不影響交易
+let nAll = false;
+const N_SHOW = 10;
+const N_STATE = {ok: ["ok", "可先賣"], suspended: ["no", "暫停先賣"], no_daytrade: ["no", "不能當沖"], unknown: ["warn", "先賣未確認"]};
+function renderN(){
+  const el = document.getElementById("cardn");
+  const N = (window.OFFICE.cardn?.lists || []).find(l => l.for_day === cur);
+  const title = `<div class="top"><h2 id="cardn-h">卡 N 候選${N ? `・${N.count} 檔` : ""}</h2>
+    <span class="tag warn">研究級・只供觀察</span>${N?.late ? '<span class="tag">事後補算</span>' : ""}
+    ${N?.missing?.length ? `<span class="tag warn">${esc(N.missing.join("、"))}待補，08:50 補完</span>` : ""}</div>`;
+  if (!N){ el.innerHTML = title + `<p>這一天沒有卡 N 的紀錄。</p>`; return; }
+  const rule = `<p>${esc(N.data_date)} 收跌停、而且在近 20 日成交金額前 200 名的股票。<b>隔天開盤價高於昨收才算訊號</b>，開平或開低就不做。</p>`;
+  if (!N.items.length){ el.innerHTML = title + rule + `<p>${N.missing?.length ? "目前" : "這一天"}沒有符合的股票。</p>`; return; }
+  const list = nAll ? N.items : N.items.slice(0, N_SHOW);
+  el.innerHTML = title + rule + `<div class="wrap"><table>
+    <thead><tr><th class="l">股票</th><th>開盤要高於</th><th class="hs">近 20 日均成交</th><th class="hs">成交名次</th><th class="hs">一張</th><th>能否先賣</th></tr></thead>
+    <tbody>${list.map(i => { const [c, t] = N_STATE[i.short_first] || N_STATE.unknown; return `<tr>
+      <td class="l"><b>${esc(i.symbol)}</b> ${esc(i.name)}<br><span class="mute" style="font-size:12px">${esc(i.market)}</span></td>
+      <td class="num">${i.close}</td><td class="num hs">${yi(i.value20)}</td><td class="num hs">${i.pool_rank}</td><td class="num hs">${wan(i.lot_amount)}</td>
+      <td><span class="tag ${c}"${i.flag_date ? ` title="依 ${esc(i.flag_date)} 的當沖清單"` : ""}>${t}</span></td></tr>`; }).join("")}</tbody></table></div>
+    ${N.items.length > N_SHOW ? `<button class="more" id="n-more">${nAll ? "只看前 10 檔" : `顯示全部 ${N.items.length} 檔`}</button>` : ""}`;
+  const b = document.getElementById("n-more"); if (b) b.onclick = () => { nAll = !nAll; renderN(); };
+}
+
 function render(){
+  renderN();
   const L = LISTS.find(l => l.for_day === cur);
   const head = document.getElementById("head"), body = document.getElementById("rows");
   if (!L){
