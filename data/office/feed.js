@@ -1,1 +1,1 @@
-window.OFFICE=window.OFFICE||{};window.OFFICE["feed"]={"connected": true, "ready": true, "subscribed": true, "symbols": 60, "ticks": 110105, "seconds_since_tick": 0, "reconnects": 0, "at": "2026-12-31T10:01:44"};
+window.OFFICE=window.OFFICE||{};window.OFFICE["feed"]={"connected": true, "ready": true, "subscribed": true, "symbols": 60, "ticks": 136562, "seconds_since_tick": 0, "reconnects": 0, "at": "2026-12-31T10:31:45"};
